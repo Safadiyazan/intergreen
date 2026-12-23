@@ -81,3 +81,23 @@ test('project validation rejects malformed input', () => {
   assert.throws(() => validate({ arms: [{ id: 'x' }, { id: 'x' }] }));
   assert.equal(validate({ arms: [{ label: '<img onerror=1>xxxxxxxx' }] }).arms[0].label.length, 8);
 });
+test('independent stops/exits: two stop lines on same arm generate separate movements', () => {
+  const p = {
+    stops: [
+      { id: 'sWL', label: 'W-L', arm: 'W', line: [[-12, -1], [-12, 2]] },
+      { id: 'sWT', label: 'W-T', arm: 'W', line: [[-12, -5], [-12, -2]] },
+    ],
+    exits: [
+      { id: 'eN', label: 'N', arm: 'N', line: [[-2, 12], [2, 12]] },
+      { id: 'eE', label: 'E', arm: 'E', line: [[12, -4], [12, 0]] },
+    ],
+    movements: [
+      { id: 'WL>N', from: 'sWL', to: 'eN', label: 'W-L→N' },
+      { id: 'WT>E', from: 'sWT', to: 'eE', label: 'W-T→E' },
+    ],
+    params: DEFAULTS,
+  };
+  const s = solve(p);
+  assert.equal(s.mvs.length, 2);
+  assert.deepEqual(s.mvs.map(m => m.label), ['W-L→N', 'W-T→E']);
+});

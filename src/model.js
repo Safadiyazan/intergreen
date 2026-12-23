@@ -41,19 +41,34 @@ export function edges(from, to, c, opt = {}) {
 /** Movement handles (midpoints of the two edges' control points), used for dragging. */
 export const handles = m => [0, 1].map(i => mid(m.edges[0].ctrl[i + 1], m.edges[1].ctrl[i + 1]));
 
-/** Build every movement, conflict and matrix cell for a project. */
+/** Build every movement, conflict and matrix cell for a project.
+ *  Supports either { stops, exits, movements } (multi-phase per arm) or legacy { arms }. */
 export function solve(project) {
-  const arms = project.arms.filter(a => a.stop || a.exit), c = centroid(arms), off = new Set(project.off || []);
+  const off = new Set(project.off || []);
+  let stops, exits, pairs;
+  if (Array.isArray(project.stops) && Array.isArray(project.exits)) {
+    stops = project.stops.filter(s => s.line);
+    exits = project.exits.filter(e => e.line);
+    pairs = Array.isArray(project.movements)
+      ? project.movements.map(m => [stops.find(s => s.id === m.from), exits.find(e => e.id === m.to), m.id, m.label]).filter(p => p[0] && p[1])
+      : stops.flatMap(s => exits.filter(e => e.id !== s.id && e.arm !== s.arm).map(e => [s, e]));
+  } else {
+    const arms = (project.arms || []).filter(a => a.stop || a.exit);
+    stops = arms.filter(a => a.stop).map(a => ({ id: a.id, label: a.label, line: a.stop }));
+    exits = arms.filter(a => a.exit).map(a => ({ id: a.id, label: a.label, line: a.exit }));
+    pairs = stops.flatMap(s => exits.filter(e => e.id !== s.id).map(e => [s, e]));
+  }
+  const c = centroid([...stops.map(s => ({ stop: s.line })), ...exits.map(e => ({ exit: e.line }))]);
   const mvs = [];
-  for (const f of arms) for (const t of arms) {
-    if (f === t || !f.stop || !t.exit) continue;
-    const id = mvId(f, t);
+  for (const [s, e, customId, customLabel] of pairs) {
+    const id = customId || mvId(s, e);
     if (off.has(id)) continue;
-    mvs.push({ id, from: f.id, to: t.id, label: `${f.label}→${t.label}`, edges: edges(f, t, c, { tightness: project.tightness, adjust: project.adjust?.[id] }) });
+    const from = { id: s.id, label: s.label, stop: s.line }, to = { id: e.id, label: e.label, exit: e.line };
+    mvs.push({ id, from: s.id, to: e.id, label: customLabel || `${s.label}→${e.label}`, edges: edges(from, to, c, { tightness: project.tightness, adjust: project.adjust?.[id] }) });
   }
   const cells = {};
   for (const a of mvs) for (const b of mvs) {
-    if (a.from === b.from) continue;
+    if (a.from === b.from) continue; // same stop line = same signal group (no conflict)
     const pts = [];
     for (const ea of a.edges) for (const eb of b.edges) {
       // Ignore touches at a stop line (adjacent stop and exit lines often share an endpoint).
