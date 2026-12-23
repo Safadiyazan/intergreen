@@ -1,6 +1,6 @@
 // App wiring: files, tools, pointer input and rendering.
 import { state, emit, onChange, restore, validate, blank } from './state.js';
-import { solve, toCsv, handles } from './model.js';
+import { solve, toCsv, toWorkbookXml, handles } from './model.js';
 import { parseDxfLite } from './dxf-lite.js';
 import { buildIndex, snap } from './snap.js';
 import { View } from './view.js';
@@ -148,6 +148,18 @@ $('#save').addEventListener('click', () => {
   const results = sol ? { csv: toCsv(sol, minIg), movements: sol.mvs.map(m => m.label), minIg } : null;
   download(`${safe(state.project.name)}.intergreen.json`, JSON.stringify({ ...state.project, view: { cx: view.v.cx, cy: view.v.cy, span: 0.9 * Math.min(cv.clientWidth, cv.clientHeight) / view.v.s }, results }, null, 2), 'application/json');
   toast('Project & matrix saved.');
+});
+$('#png').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = cv.toDataURL('image/png');
+  a.download = `${safe(state.project.name)}_diagram.png`;
+  a.click();
+  toast('Diagram PNG downloaded.');
+});
+$('#xls').addEventListener('click', () => {
+  if (!sol?.mvs.length) return toast('Nothing to export yet.', true);
+  download(`${safe(state.project.name)}_intergreen.xls`, toWorkbookXml(sol, state.project), 'application/vnd.ms-excel');
+  toast('Workbook downloaded (open in Google Sheets or Excel).');
 });
 $('#csv').addEventListener('click', () => { if (!sol?.mvs.length) return toast('Nothing to export yet.', true); download(`${safe(state.project.name)}_intergreen.csv`, '\ufeff' + toCsv(sol, state.project.params.minIg ?? -2), 'text/csv'); });
 $('#collapse').addEventListener('click', () => { document.body.classList.toggle('panel-off'); });

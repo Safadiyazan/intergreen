@@ -114,3 +114,42 @@ export function toCsv(sol, minIg = -2) {
   const rows = sol.mvs.map(a => [esc(a.label), ...sol.mvs.map(b => { const c = sol.cells[`${a.id}|${b.id}`]; return c ? show(c.t, minIg) : ''; })].join(','));
   return [head, ...rows].join('\r\n') + '\r\n';
 }
+
+/** Multi-tab SpreadsheetML (.xls) workbook for Google Sheets & Excel: Matrix, Pairs, Parameters. */
+export function toWorkbookXml(sol, project = {}) {
+  const minIg = project.params?.minIg ?? -2;
+  const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const cell = v => (v === '' || v === null || v === undefined) ? '<Cell/>'
+    : typeof v === 'number' && Number.isFinite(v) ? `<Cell><Data ss:Type="Number">${v}</Data></Cell>`
+    : `<Cell><Data ss:Type="String">${x(v)}</Data></Cell>`;
+  const sheet = (name, rows) => `<Worksheet ss:Name="${x(name)}"><Table>` + rows.map(r => `<Row>${r.map(cell).join('')}</Row>`).join('') + `</Table></Worksheet>`;
+
+  const matRows = [['Clearing \\ Entering', ...sol.mvs.map(m => m.label)]];
+  for (const a of sol.mvs) matRows.push([a.label, ...sol.mvs.map(b => { const c = sol.cells[`${a.id}|${b.id}`]; return c ? show(c.t, minIg) : ''; })]);
+
+  const pairRows = [['Clearing', 'Entering', 'Clearing L2 [m]', 'Entering L3 [m]', 'Edges', 'Conflicts', 'Raw t [s]', 'Intergreen [s]']];
+  for (const a of sol.mvs) for (const b of sol.mvs) {
+    const c = sol.cells[`${a.id}|${b.id}`];
+    if (!c) continue;
+    pairRows.push([a.label, b.label, +c.crit.L2.toFixed(2), +c.crit.L3.toFixed(2), `${c.crit.ea} x ${c.crit.eb}`, c.pts.length, +c.t.toFixed(2), show(c.t, minIg)]);
+  }
+
+  const p = project.params || {};
+  const paramRows = [
+    ['Parameter', 'Value', 'Unit'],
+    ['Project', project.name || 'Untitled junction', ''],
+    ['Clearing speed (fast)', p.vcf ?? '', 'km/h'],
+    ['Clearing speed (slow)', p.vcs ?? '', 'km/h'],
+    ['Entering speed', p.ve ?? '', 'km/h'],
+    ['Vehicle length', p.vl ?? '', 'm'],
+    ['Min intergreen floor', minIg, 's'],
+    ['Curve tightness', project.tightness ?? 0.5, ''],
+    ['Active movements', sol.mvs.length, ''],
+    ['Conflicting pairs', pairRows.length - 1, ''],
+  ];
+
+  return '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>'
+    + '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'
+    + sheet('Matrix', matRows) + sheet('Pairs', pairRows) + sheet('Parameters', paramRows)
+    + '</Workbook>';
+}
