@@ -33,7 +33,8 @@ export function validate(j) {
     const id = String(a.id ?? `a${i + 1}`).slice(0, 16);
     if (ids.has(id)) throw new Error('Duplicate approach id.');
     ids.add(id);
-    return { id, label: String(a.label ?? id).slice(0, 8), stop: a.stop ?? null, exit: a.exit ?? null };
+    const turns = Array.isArray(a.turns) ? [...new Set(a.turns.filter(t => t === 'L' || t === 'T' || t === 'R'))] : undefined;
+    return { id, label: String(a.label ?? id).slice(0, 8), stop: a.stop ?? null, exit: a.exit ?? null, ...(turns ? { turns } : {}) };
   });
   const p = { ...DEFAULTS, ...(j.params || {}) };
   for (const k in DEFAULTS) p[k] = Number(p[k]);

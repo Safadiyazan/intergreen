@@ -1,17 +1,20 @@
 # Intergreen
 
-Free, open-source, **client-side** web app that calculates an intersection **intergreen matrix** directly from a DWG or DXF drawing. Nothing is uploaded to a server.
+Free, open-source, **client-side** web app that calculates a signalised intersection **intergreen matrix** directly from a DWG or DXF drawing. Nothing is uploaded to a server.
 
 **Live app:** https://safadiyazan.github.io/intergreen/
 
 ## Features
-- Opens with a real signalised junction sample (`samples/M-12068.5-TRL-PL-V02.dxf`), ready to inspect in seconds.
-- **New** loads your own **DWG** or **DXF** directly in the browser using a vendored [LibreDWG WebAssembly](https://github.com/mlightcad/libredwg-web) reader (loaded lazily so the initial page stays tiny).
-- Draw **stop lines** and **exit lines** for any number of approaches with Figma-style snapping (endpoint, midpoint, centre, intersection; hold `Alt` to bypass).
-- Automatic turning curves for both **left** and **right** edges of each movement, with draggable handles to fine-tune any path.
-- Checks all 4 edge combinations per movement pair and takes the worst-case intergreen time using the AutoIG `CalIG` formula.
-- Interactive output matrix: click any cell to highlight the clearing/entering paths, the governing conflict point, and `L2` / `L3` / `t`.
-- Export matrix to **CSV**; save/open projects as **JSON**.
+- **Realistic default sample:** opens with `samples/TR-IGMatrix-D4-gefen-YS-v02.dxf` (316 polylines including zebra crossings, curbs, lane markings, and detectors) and pre-labelled `E1 / S / W / E2` approaches.
+- **Blank mode:** click **Blank** to start on an empty 60 m metric grid with no CAD file.
+- **Local DWG & DXF import:** click **Import CAD** to load `.dwg` or `.dxf` directly in the browser via vendored [LibreDWG WebAssembly](https://github.com/mlightcad/libredwg-web) (loaded lazily so the initial page stays fast).
+- **Civil-engineer workflow:**
+  - Safe **Select / Pan** default — drawing a stop or exit line automatically returns the mouse to pan so no unintended lines are created.
+  - Clickable **Stop** and **Exit** chips on every approach, with Figma-style snapping (endpoint, midpoint, centre, intersection; hold `Alt` to bypass).
+  - One-click **`←` `↑` `→`** movement-type toggles per approach (Left, Through, Right) so each stop line can be restricted to its real signalised movements (e.g. `E1` Through only, `E2` Left only).
+  - **Movements** picker (open by default) with **All on** / **All off** controls.
+- **AutoIG `CalIG` calculation:** checks all 4 edge combinations (`left/right × left/right`) per movement pair, filters touching-at-stop-line artefacts (`MIN_L = 0.5 m`), and applies a configurable **Min intergreen** floor (default `4 s`) while displaying the raw value in the cell drill-down.
+- **Interactive output & export:** click any matrix cell to highlight clearing/entering paths, the deciding conflict point, `L2`, `L3`, raw `t`, and draggable curve handles. Export to **CSV** (UTF-8 BOM) or **Save** project JSON (includes a `results` snapshot).
 
 ## Docs
 - [Product Requirements (PRD)](docs/PRD.md)

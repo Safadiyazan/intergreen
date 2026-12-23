@@ -80,6 +80,7 @@ test('project validation rejects malformed input', () => {
   assert.throws(() => validate({ arms: [{ stop: [[0, 0]] }] }));
   assert.throws(() => validate({ arms: [{ id: 'x' }, { id: 'x' }] }));
   assert.equal(validate({ arms: [{ label: '<img onerror=1>xxxxxxxx' }] }).arms[0].label.length, 8);
+  assert.deepEqual(validate({ arms: [{ id: 'a1', label: 'E1', turns: ['T', 'X', 'T'] }] }).arms[0].turns, ['T']);
 });
 test('independent stops/exits: two stop lines on same arm generate separate movements', () => {
   const p = {
