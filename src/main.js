@@ -128,6 +128,15 @@ const HINT = { select: 'Drag to pan · wheel to zoom · click a matrix cell to i
 const SNAP = { end: 'Endpoint', mid: 'Midpoint', cen: 'Centre', int: 'Intersection' };
 function status(kind) {
   const arm = state.project.arms.find(a => a.id === state.ui.active);
+  const pill = $('#modePill');
+  if (state.ui.tool === 'select') {
+    pill.className = 'mode-pill';
+    pill.textContent = '';
+  } else {
+    const label = state.ui.tool === 'stop' ? 'Stop line' : 'Exit line';
+    pill.textContent = `Drawing ${label}${arm ? ' for ' + arm.label : ''} · click 2 points · Esc to cancel`;
+    pill.className = 'mode-pill show';
+  }
   $('#status').textContent = `${cur[0].toFixed(2)}, ${cur[1].toFixed(2)} m${kind ? ' · ' + SNAP[kind] : ''}`;
   $('#hint').textContent = (state.ui.tool !== 'select' && arm ? `${arm.label}: ` : '') + HINT[state.ui.tool] + (state.ui.tool !== 'select' ? ' · Alt = no snap · Esc = cancel' : '');
 }
