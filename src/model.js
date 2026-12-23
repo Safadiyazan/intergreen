@@ -41,11 +41,12 @@ export function edges(from, to, c, opt = {}) {
 /** Movement handles (midpoints of the two edges' control points), used for dragging. */
 export const handles = m => [0, 1].map(i => mid(m.edges[0].ctrl[i + 1], m.edges[1].ctrl[i + 1]));
 
-/** Classify a movement as Left ('L'), Through ('T'), or Right ('R') from travel directions. */
+/** Classify a movement as Left ('L'), Through ('T'), or Right ('R') from travel direction to exit direction. */
 export function turnType(from, to, c) {
-  const s = orient(from.stop, c, 'in').d, e = orient(to.exit, c, 'out').d;
-  if (dot(s, e) > 0.5) return 'T';
-  return cross(s, e) > 0 ? 'L' : 'R';
+  const s = orient(from.stop, c, 'in').d;
+  const v = unit(sub(mid(...to.exit), mid(...from.stop)));
+  if (dot(s, v) > 0.75) return 'T';
+  return cross(s, v) > 0 ? 'L' : 'R';
 }
 
 /** Build every movement, conflict and matrix cell for a project.

@@ -1,26 +1,26 @@
 :root {
-  --bar: #1b1f24; --bar-fg: #e8eaed; --bg: #f6f7f9; --panel: #fff; --line: #e3e6ea; --fg: #202124; --mute: #6b7280;
+  --bar: #14181e; --bar-fg: #f1f3f4; --bg: #f3f5f8; --panel: #fff; --line: #dadce0; --fg: #202124; --mute: #5f6368;
   --accent: #1a73e8; --accent-bg: #e8f0fe; --red: #ea4335; --r: 8px;
   font: 13px/1.45 'Google Sans', Roboto, system-ui, sans-serif; color: var(--fg);
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
-body { display: grid; grid-template: 48px 1fr 26px / 48px 1fr 340px; grid-template-areas: "bar bar bar" "rail stage panel" "status status status"; background: var(--bg); overflow: hidden; }
+body { display: grid; grid-template: 48px 1fr 26px / 48px 1fr 356px; grid-template-areas: "bar bar bar" "rail stage panel" "status status status"; background: var(--bg); overflow: hidden; }
 body.panel-off { grid-template-columns: 48px 1fr 0; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 
-/* top bar */
-.bar { grid-area: bar; display: flex; align-items: center; gap: 14px; padding: 0 12px 0 16px; background: var(--bar); color: var(--bar-fg); }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: .2px; font-size: 15px; }
-.mark { width: 14px; height: 14px; transform: rotate(45deg); background: conic-gradient(#4285f4 0 25%, #ea4335 0 50%, #fbbc04 0 75%, #34a853 0); border-radius: 2px; }
-.sep { width: 1px; height: 20px; background: #3a4048; }
-.title { color: #9aa0a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* top bar: Autodesk technical chrome + Google 4-color mark */
+.bar { grid-area: bar; display: flex; align-items: center; gap: 14px; padding: 0 14px 0 16px; background: var(--bar); color: var(--bar-fg); border-bottom: 1px solid #2c313a; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 500; letter-spacing: .1px; font-size: 15px; }
+.mark { width: 14px; height: 14px; transform: rotate(45deg); background: conic-gradient(#4285f4 0 25%, #ea4335 0 50%, #fbbc04 0 75%, #34a853 0); border-radius: 2px; box-shadow: 0 0 0 1px #ffffff22; }
+.sep { width: 1px; height: 20px; background: #30363d; }
+.title { color: #9aa0a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
 .actions { margin-left: auto; display: flex; align-items: center; gap: 2px; }
-.link { background: none; border: 0; color: var(--bar-fg); padding: 6px 12px; border-radius: 6px; cursor: pointer; }
-.link:hover, .link:focus-within { background: #2d333b; }
-.primary { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 7px 14px; margin-left: 8px; font-weight: 500; }
-.primary:hover { background: #1765cc; }
+.link { background: none; border: 0; color: var(--bar-fg); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.link:hover, .link:focus-within { background: #262c36; }
+.primary { background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: 6px 16px; margin-left: 8px; font-weight: 500; }
+.primary:hover { background: #1765cc; box-shadow: 0 1px 4px #0004; }
 
 /* rail */
 .rail { grid-area: rail; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding: 8px 0; gap: 4px; }
