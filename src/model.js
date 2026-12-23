@@ -41,6 +41,13 @@ export function edges(from, to, c, opt = {}) {
 /** Movement handles (midpoints of the two edges' control points), used for dragging. */
 export const handles = m => [0, 1].map(i => mid(m.edges[0].ctrl[i + 1], m.edges[1].ctrl[i + 1]));
 
+/** Classify a movement as Left ('L'), Through ('T'), or Right ('R') from travel directions. */
+export function turnType(from, to, c) {
+  const s = orient(from.stop, c, 'in').d, e = orient(to.exit, c, 'out').d;
+  if (dot(s, e) > 0.5) return 'T';
+  return cross(s, e) > 0 ? 'L' : 'R';
+}
+
 /** Build every movement, conflict and matrix cell for a project.
  *  Supports either { stops, exits, movements } (multi-phase per arm) or legacy { arms }. */
 export function solve(project) {
@@ -54,7 +61,7 @@ export function solve(project) {
       : stops.flatMap(s => exits.filter(e => e.id !== s.id && e.arm !== s.arm).map(e => [s, e]));
   } else {
     const arms = (project.arms || []).filter(a => a.stop || a.exit);
-    stops = arms.filter(a => a.stop).map(a => ({ id: a.id, label: a.label, line: a.stop }));
+    stops = arms.filter(a => a.stop).map(a => ({ id: a.id, label: a.label, line: a.stop, turns: a.turns }));
     exits = arms.filter(a => a.exit).map(a => ({ id: a.id, label: a.label, line: a.exit }));
     pairs = stops.flatMap(s => exits.filter(e => e.id !== s.id).map(e => [s, e]));
   }
@@ -64,7 +71,9 @@ export function solve(project) {
     const id = customId || mvId(s, e);
     if (off.has(id)) continue;
     const from = { id: s.id, label: s.label, stop: s.line }, to = { id: e.id, label: e.label, exit: e.line };
-    mvs.push({ id, from: s.id, to: e.id, label: customLabel || `${s.label}→${e.label}`, edges: edges(from, to, c, { tightness: project.tightness, adjust: project.adjust?.[id] }) });
+    const turn = turnType(from, to, c);
+    if (Array.isArray(s.turns) && !s.turns.includes(turn)) continue;
+    mvs.push({ id, from: s.id, to: e.id, turn, label: customLabel || `${s.label}→${e.label}`, edges: edges(from, to, c, { tightness: project.tightness, adjust: project.adjust?.[id] }) });
   }
   const cells = {};
   for (const a of mvs) for (const b of mvs) {
