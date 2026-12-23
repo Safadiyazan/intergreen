@@ -65,8 +65,12 @@ export function renderOutput(root, sol) {
       h('div', { class: 'row' },
         h('button', { class: 'ghost', onclick: () => { delete P.adjust[ca.id]; delete P.adjust[eb.id]; emit(); } }, 'Reset paths'))));
   }
-  kids.push(h('details', { class: 'mvlist' }, h('summary', {}, `Movements (${sol.mvs.length} on, ${P.off.length} off)`),
-    ...allMovements().map(([id, label]) => h('label', { class: 'check' },
+  const all = allMovements();
+  kids.push(h('details', { class: 'mvlist', open: true }, h('summary', {}, `Movements (${sol.mvs.length} on, ${P.off.length} off)`),
+    h('div', { class: 'row' },
+      h('button', { class: 'ghost', onclick: () => { P.off = []; state.ui.cell = null; emit(); } }, 'All on'),
+      h('button', { class: 'ghost', onclick: () => { P.off = all.map(([id]) => id); state.ui.cell = null; emit(); } }, 'All off')),
+    ...all.map(([id, label]) => h('label', { class: 'check' },
       h('input', { type: 'checkbox', checked: !P.off.includes(id), onchange: e => { P.off = e.target.checked ? P.off.filter(x => x !== id) : [...P.off, id]; state.ui.cell = null; emit(); } }), label))));
   root.replaceChildren(...kids);
 }
