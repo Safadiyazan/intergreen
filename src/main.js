@@ -70,8 +70,7 @@ function activeArm() { return state.project.arms.find(a => a.id === state.ui.act
 function commitLine(p, q) {
   const arm = activeArm(), kind = state.ui.tool;
   arm[kind] = [p, q];
-  if (kind === 'stop') state.ui.tool = 'exit';
-  else { const next = state.project.arms.find(a => !a.stop || !a.exit); state.ui.active = next ? next.id : addArm().id; state.ui.tool = 'stop'; }
+  state.ui.tool = 'select'; // return to pan/select after drawing so the user never creates unintended lines
   emit();
 }
 
