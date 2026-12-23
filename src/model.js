@@ -1,0 +1,85 @@
+// Junction model: movements, edge paths, conflict points and the intergreen matrix. Pure (no DOM).
+import { sub, add, mul, mid, dist, cross, unit, dot, bezier, crossings } from './geometry.js';
+import { intergreen } from './intergreen.js';
+
+const MIN_L = 0.5; // [m] crossings closer than this to a stop line are geometric touches, not conflicts
+
+export const mvId = (a, b) => `${a.id}>${b.id}`;
+export const mvLabel = (arms, id) => { const [f, t] = id.split('>'); const L = x => arms.find(a => a.id === x)?.label ?? '?'; return `${L(f)}→${L(t)}`; };
+
+/** Junction centroid: mean of all line midpoints. */
+export function centroid(arms) {
+  const m = arms.flatMap(a => [a.stop, a.exit].filter(Boolean).map(l => mid(...l)));
+  return m.length ? mul(m.reduce(add, [0, 0]), 1 / m.length) : [0, 0];
+}
+
+/**
+ * Orient a stop/exit line: travel direction d (normal to the line, toward the centre for 'in', away for 'out')
+ * and its endpoints sorted into left/right relative to d.
+ */
+export function orient(line, c, dir) {
+  const [p, q] = line, m = mid(p, q), t = unit(sub(q, p));
+  let d = [-t[1] || 0, t[0] || 0];
+  if (dot(d, sub(c, m)) < 0) d = mul(d, -1);   // d now points toward the centre
+  if (dir === 'out') d = mul(d, -1);
+  const left = cross(d, sub(p, m)) > 0 ? p : q;
+  return { d, left, right: left === p ? q : p };
+}
+
+/** Both edge polylines (left, right) for movement from → to. */
+export function edges(from, to, c, opt = {}) {
+  const k0 = opt.tightness ?? 0.5, adj = opt.adjust ?? {};
+  const s = orient(from.stop, c, 'in'), e = orient(to.exit, c, 'out');
+  return ['left', 'right'].map(side => {
+    const P0 = s[side], P3 = e[side], k = k0 * dist(P0, P3);
+    const P1 = add(add(P0, mul(s.d, k)), adj.o1 ?? [0, 0]);
+    const P2 = add(sub(P3, mul(e.d, k)), adj.o2 ?? [0, 0]);
+    return { side, ctrl: [P0, P1, P2, P3], pts: bezier(P0, P1, P2, P3) };
+  });
+}
+
+/** Movement handles (midpoints of the two edges' control points), used for dragging. */
+export const handles = m => [0, 1].map(i => mid(m.edges[0].ctrl[i + 1], m.edges[1].ctrl[i + 1]));
+
+/** Build every movement, conflict and matrix cell for a project. */
+export function solve(project) {
+  const arms = project.arms.filter(a => a.stop || a.exit), c = centroid(arms), off = new Set(project.off || []);
+  const mvs = [];
+  for (const f of arms) for (const t of arms) {
+    if (f === t || !f.stop || !t.exit) continue;
+    const id = mvId(f, t);
+    if (off.has(id)) continue;
+    mvs.push({ id, from: f.id, to: t.id, label: `${f.label}→${t.label}`, edges: edges(f, t, c, { tightness: project.tightness, adjust: project.adjust?.[id] }) });
+  }
+  const cells = {};
+  for (const a of mvs) for (const b of mvs) {
+    if (a.from === b.from) continue;
+    const pts = [];
+    for (const ea of a.edges) for (const eb of b.edges) {
+      // Ignore touches at a stop line (adjacent stop and exit lines often share an endpoint).
+      for (const x of crossings(ea.pts, eb.pts)) if (x.a > MIN_L && x.b > MIN_L) pts.push({ p: x.p, L2: x.a, L3: x.b, ea: ea.side, eb: eb.side });
+    }
+    if (a.to === b.to) for (const ea of a.edges) for (const eb of b.edges) {   // merge at a shared exit
+      const pa = ea.pts.at(-1), pb = eb.pts.at(-1);
+      if (dist(pa, pb) < 1e-6 && !pts.some(q => dist(q.p, pa) < 1e-6)) pts.push({ p: pa, L2: len(ea.pts), L3: len(eb.pts), ea: ea.side, eb: eb.side });
+    }
+    if (!pts.length) continue;
+    pts.forEach(q => { q.t = intergreen(q.L2, q.L3, project.params); });
+    const crit = pts.reduce((m, q) => (q.t > m.t ? q : m));
+    cells[`${a.id}|${b.id}`] = { t: crit.t, crit, pts };
+  }
+  return { centre: c, mvs, cells };
+}
+
+const len = P => P.slice(1).reduce((s, p, i) => s + dist(p, P[i]), 0);
+
+/** Matrix value as shown and exported: whole seconds, rounded up. */
+export const show = t => Math.ceil(t - 1e-9);
+
+/** CSV: rows = clearing, columns = entering. */
+export function toCsv(sol) {
+  const esc = s => `"${String(s).replace(/"/g, '""')}"`;
+  const head = ['Clearing \\ Entering', ...sol.mvs.map(m => m.label)].map(esc).join(',');
+  const rows = sol.mvs.map(a => [esc(a.label), ...sol.mvs.map(b => { const c = sol.cells[`${a.id}|${b.id}`]; return c ? show(c.t) : ''; })].join(','));
+  return [head, ...rows].join('\r\n') + '\r\n';
+}

@@ -1,96 +1,58 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Intergreen</title>
-<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500&display=swap" rel="stylesheet">
-<style>
-:root{--b:#1a73e8;--r:#ea4335;--y:#fbbc04;--g:#34a853;--t:#202124;--m:#5f6368;--l:#dadce0}
-*{box-sizing:border-box}body{margin:0;font-family:'Google Sans',Roboto,Arial,sans-serif;color:var(--t)}
-header{padding:14px 24px;border-bottom:1px solid var(--l);display:flex;align-items:center;gap:12px}
-h1{font-size:22px;font-weight:400;margin:0}h1 b{font-weight:500}
-.logo span:nth-child(4n+1){color:var(--b)}.logo span:nth-child(4n+2){color:var(--r)}.logo span:nth-child(4n+3){color:var(--y)}.logo span:nth-child(4n){color:var(--g)}
-main{display:grid;grid-template-columns:320px 1fr;gap:20px;padding:20px 24px}
-aside{display:flex;flex-direction:column;gap:14px;font-size:14px}
-label{display:flex;justify-content:space-between;align-items:center;gap:8px}
-input[type=number]{width:72px;padding:6px;border:1px solid var(--l);border-radius:8px;font:inherit}
-button,.btn{background:var(--b);color:#fff;border:0;border-radius:20px;padding:8px 16px;font:inherit;font-weight:500;cursor:pointer}
-button.o,.btn.o{background:#fff;color:var(--b);border:1px solid var(--l)}button.on{background:#e8f0fe;color:var(--b)}
-.row{display:flex;flex-wrap:wrap;gap:6px}.muted{color:var(--m);font-size:13px}
-canvas{width:100%;height:560px;border:1px solid var(--l);border-radius:12px;cursor:crosshair;background:#fff}
-table{border-collapse:collapse;font-size:13px;margin-top:12px}td,th{border:1px solid var(--l);padding:4px 8px;text-align:center}th{background:#f8f9fa;font-weight:500}
-h3{font-size:15px;font-weight:500;margin:4px 0}
-</style></head><body>
-<header><h1><b class="logo"><span>I</span><span>n</span><span>t</span><span>e</span><span>r</span><span>g</span><span>r</span><span>e</span><span>e</span><span>n</span></b> matrix</h1><span class="muted">client-side · open source</span></header>
-<main><aside>
-<div><h3>1 · Drawing</h3><div class="row"><label class="btn o">Load DXF<input id="dxf" type="file" accept=".dxf" hidden></label>
-<label class="btn o">Load config<input id="cfg" type="file" accept=".json" hidden></label></div>
-<p class="muted">DWG: save as DXF (units in metres). Or skip and draw on the grid.</p></div>
-<div><h3>2 · Label approaches</h3><div class="row" id="arms"></div>
-<p class="muted">Pick an arm, then click the <b>stop line</b> centre, then the <b>exit</b> lane centre. Right-click clears it.</p></div>
-<div><h3>3 · Parameters</h3>
-<label>Clearing fast speed [km/h]<input type="number" id="vcf" value="50"></label>
-<label>Clearing slow speed [km/h]<input type="number" id="vcs" value="20"></label>
-<label>Entering speed [km/h]<input type="number" id="ve" value="40"></label>
-<label>Vehicle length [m]<input type="number" id="vl" value="6"></label></div>
-<div class="row"><button id="csv">Download matrix CSV</button><button class="o" id="save">Save config</button></div>
-</aside>
-<section><canvas id="c"></canvas><div id="out"></div></section></main>
-<script>
-const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');
-const ARMS=['N','E','S','W'],COL={N:'#1a73e8',E:'#ea4335',S:'#fbbc04',W:'#34a853'};
-let arms={},cur='N',step=0,bg=[],view={x0:-40,y0:-40,s:1},M={};
-ARMS.forEach(a=>{const b=document.createElement('button');b.textContent=a;b.className='o';b.onclick=()=>{cur=a;step=0;ui()};b.id='a'+a;$('arms').append(b)});
-function ui(){ARMS.forEach(a=>$('a'+a).classList.toggle('on',a==cur));draw()}
-// ---- view ----
-function fit(){const p=bg.flat().concat(Object.values(arms).flatMap(a=>[a.in,a.out].filter(Boolean)));
- let xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);if(!p.length){xs=[-40,40];ys=[-40,40]}
- const r=cv.getBoundingClientRect();cv.width=r.width;cv.height=r.height;
- const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),s=0.9*Math.min(cv.width/(x1-x0||1),cv.height/(y1-y0||1));
- view={s,cx:(x0+x1)/2,cy:(y0+y1)/2};draw()}
-const W2S=p=>[cv.width/2+(p[0]-view.cx)*view.s,cv.height/2-(p[1]-view.cy)*view.s];
-const S2W=(x,y)=>[(x-cv.width/2)/view.s+view.cx,-(y-cv.height/2)/view.s+view.cy];
-// ---- geometry: movement path = cubic Bezier, tangent along approach/exit direction (auto turning curve) ----
-function center(){const p=Object.values(arms).filter(a=>a.in&&a.out).flatMap(a=>[a.in,a.out]);return p.reduce((s,q)=>[s[0]+q[0]/p.length,s[1]+q[1]/p.length],[0,0])}
-function path(f,t){const c=center(),A=arms[f].in,B=arms[t].out,n=v=>{const l=Math.hypot(...v)||1;return[v[0]/l,v[1]/l]};
- const d1=n([c[0]-A[0],c[1]-A[1]]),d2=n([B[0]-c[0],B[1]-c[1]]),k=0.55*Math.hypot(B[0]-A[0],B[1]-A[1]);
- const P1=[A[0]+d1[0]*k,A[1]+d1[1]*k],P2=[B[0]-d2[0]*k,B[1]-d2[1]*k],pts=[];
- for(let i=0;i<=60;i++){const u=i/60,v=1-u,w=[v*v*v,3*v*v*u,3*v*u*u,u*u*u];pts.push([0,1].map(j=>w[0]*A[j]+w[1]*P1[j]+w[2]*P2[j]+w[3]*B[j]))}return pts}
-function seg(p,q,r,s){const d=(q[0]-p[0])*(s[1]-r[1])-(q[1]-p[1])*(s[0]-r[0]);if(!d)return null;
- const t=((r[0]-p[0])*(s[1]-r[1])-(r[1]-p[1])*(s[0]-r[0]))/d,u=((r[0]-p[0])*(q[1]-p[1])-(r[1]-p[1])*(q[0]-p[0]))/d;return t>=0&&t<=1&&u>=0&&u<=1?t:null}
-// returns [[distAlongClearing, distAlongEntering, point]]
-function conflicts(P,Q){const out=[];let dp=0;for(let i=1;i<P.length;i++){let dq=0;for(let j=1;j<Q.length;j++){const t=seg(P[i-1],P[i],Q[j-1],Q[j]),lq=Math.hypot(Q[j][0]-Q[j-1][0],Q[j][1]-Q[j-1][1]);
- if(t!==null){const lp=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]),x=[P[i-1][0]+t*(P[i][0]-P[i-1][0]),P[i-1][1]+t*(P[i][1]-P[i-1][1])];
- out.push([dp+t*lp,dq+Math.hypot(x[0]-Q[j-1][0],x[1]-Q[j-1][1]),x])}dq+=lq}dp+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])}
- const e=P[P.length-1],f=Q[Q.length-1];if(e[0]==f[0]&&e[1]==f[1])out.push([len(P),len(Q),e]);return out}
-const len=P=>P.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-P[i][0],q[1]-P[i][1]),0);
-// ---- intergreen (AutoIG VBA): t = max(T2x,T2y) - L3/Ve ----
-function ig(L2,L3){const v=id=>+$(id).value,Sx=v('vcf')/3.6,Sy=v('vcs')/3.6,Sz=v('ve')/3.6,l=v('vl'),A=3.5,tr=1;
- const T=S=>{const a=1.5-1.5*(S/80),L=S*S/(2*A)+L2+l;return tr+(-S+Math.sqrt(S*S+2*L*a))/a};
- return Math.max(Math.max(T(Sx),T(Sy))-L3/Sz,-2)}
-function compute(){M={};const ok=ARMS.filter(a=>arms[a]?.in&&arms[a]?.out),mv=[];
- ok.forEach(f=>ok.forEach(t=>{if(f!=t)mv.push({id:f+t,f,t,p:path(f,t)})}));
- for(const a of mv)for(const b of mv){if(a.f==b.f)continue;const cs=conflicts(a.p,b.p);if(!cs.length)continue;
-  // L2 = clearing distance stop line -> conflict point (VBA distance measured to point), L3 = entering distance
-  M[a.id+'|'+b.id]={t:Math.max(...cs.map(c=>ig(c[0],c[1]))),cp:cs.map(c=>c[2])}}return mv}
-// ---- render ----
-function draw(){ctx.clearRect(0,0,cv.width,cv.height);ctx.lineWidth=1;ctx.strokeStyle='#dadce0';
- bg.forEach(l=>{ctx.beginPath();l.forEach((p,i)=>{const s=W2S(p);i?ctx.lineTo(...s):ctx.moveTo(...s)});ctx.stroke()});
- const mv=compute();mv.forEach(m=>{ctx.strokeStyle=COL[m.f]+'99';ctx.lineWidth=2;ctx.beginPath();m.p.forEach((p,i)=>{const s=W2S(p);i?ctx.lineTo(...s):ctx.moveTo(...s)});ctx.stroke()});
- ctx.fillStyle='#202124';Object.values(M).forEach(c=>c.cp.forEach(p=>{const s=W2S(p);ctx.fillRect(s[0]-2,s[1]-2,4,4)}));
- ARMS.forEach(a=>{const r=arms[a];if(!r)return;[['in','▮'],['out','▸']].forEach(([k])=>{if(!r[k])return;const s=W2S(r[k]);ctx.fillStyle=COL[a];ctx.beginPath();ctx.arc(s[0],s[1],k=='in'?7:5,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='10px Google Sans';if(k=='in')ctx.fillText(a,s[0]-3,s[1]+3)})});
- table(mv)}
-function table(mv){if(!mv.length){$('out').innerHTML='<p class="muted">Label at least two arms to see the matrix.</p>';return}
- let h='<h3>Intergreen matrix [s] — rows: clearing, columns: entering</h3><table><tr><th></th>'+mv.map(m=>`<th>${m.id}</th>`).join('')+'</tr>';
- mv.forEach(a=>{h+=`<tr><th>${a.id}</th>`+mv.map(b=>{const c=M[a.id+'|'+b.id];return`<td>${c?Math.ceil(c.t):''}</td>`}).join('')+'</tr>'});$('out').innerHTML=h+'</table><p class="muted">Values rounded up to whole seconds; max over all conflict points.</p>'}
-// ---- events ----
-cv.onclick=e=>{const r=cv.getBoundingClientRect(),p=S2W(e.clientX-r.left,e.clientY-r.top);arms[cur]=arms[cur]||{};
- if(step==0){arms[cur]={in:p};step=1}else{arms[cur].out=p;step=0;cur=ARMS[(ARMS.indexOf(cur)+1)%4]}ui()};
-cv.oncontextmenu=e=>{e.preventDefault();delete arms[cur];step=0;ui()};
-$('dxf').onchange=async e=>{const L=(await e.target.files[0].text()).split(/\r?\n/).map(s=>s.trim());bg=[];
- for(let i=0;i<L.length;i++){if(L[i]=='LINE'&&L[i-1]=='0'){const g={};for(let j=i+1;j<L.length&&L[j]!='0';j+=2)g[L[j]]=+L[j+1];bg.push([[g[10],g[20]],[g[11],g[21]]])}
-  if(L[i]=='LWPOLYLINE'&&L[i-1]=='0'){const pl=[];let x;for(let j=i+1;j<L.length&&L[j]!='0';j+=2){if(L[j]=='10')x=+L[j+1];if(L[j]=='20')pl.push([x,+L[j+1]])}bg.push(pl)}}fit()};
-$('cfg').onchange=async e=>{const c=JSON.parse(await e.target.files[0].text());arms=c.arms||{};bg=c.bg||bg;fit()};
-const dl=(n,t)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t]));a.download=n;a.click()};
-$('save').onclick=()=>dl('intergreen.json',JSON.stringify({arms}));
-$('csv').onclick=()=>{const mv=compute(),r=[[''].concat(mv.map(m=>m.id))];mv.forEach(a=>r.push([a.id].concat(mv.map(b=>{const c=M[a.id+'|'+b.id];return c?Math.ceil(c.t):''}))));dl('intergreen_matrix.csv',r.map(x=>x.join(',')).join('\n'))};
-document.querySelectorAll('input[type=number]').forEach(i=>i.oninput=draw);onresize=fit;fit();ui();
-</script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Intergreen · signal intergreen matrix from DWG</title>
+  <meta name="description" content="Free, open-source, client-side tool: draw stop lines on your DWG/DXF and get the intergreen matrix. Files never leave your browser.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1l7 7-7 7-7-7z' fill='%231a73e8'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles/app.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>Intergreen</div>
+    <span class="sep" aria-hidden="true"></span>
+    <span id="title" class="title">Loading…</span>
+    <nav class="actions" aria-label="File">
+      <button id="sample" class="link">Sample</button>
+      <label class="link" title="Start a new junction from a DWG or DXF (processed locally)">New<input id="fileCad" type="file" accept=".dwg,.dxf" hidden></label>
+      <label class="link">Open<input id="fileProj" type="file" accept=".json" hidden></label>
+      <button id="save" class="link">Save</button>
+      <button id="csv" class="primary">Export CSV</button>
+    </nav>
+  </header>
+
+  <aside class="rail" aria-label="Tools">
+    <button data-tool="select" title="Select / pan (V)" aria-label="Select and pan"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z"/></svg></button>
+    <button data-tool="stop" title="Stop line (S)" aria-label="Draw stop line"><svg viewBox="0 0 24 24"><path d="M4 12h16" stroke-width="3"/><path d="M12 20V15M9 17l3 3 3-3"/></svg></button>
+    <button data-tool="exit" title="Exit line (E)" aria-label="Draw exit line"><svg viewBox="0 0 24 24"><path d="M4 12h16" stroke-dasharray="3 2" stroke-width="2"/><path d="M12 9V4M9 6l3-3 3 3"/></svg></button>
+    <button id="fit" title="Fit to drawing (F)" aria-label="Fit to drawing"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <div class="grow"></div>
+    <div class="snaps" role="group" aria-label="Snapping">
+      <button data-snap="end" title="Snap to endpoint" aria-label="Snap to endpoint"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10"/></svg></button>
+      <button data-snap="mid" title="Snap to midpoint" aria-label="Snap to midpoint"><svg viewBox="0 0 24 24"><path d="M12 6l6 11H6z"/></svg></button>
+      <button data-snap="cen" title="Snap to centre" aria-label="Snap to centre"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.5"/></svg></button>
+      <button data-snap="int" title="Snap to intersection" aria-label="Snap to intersection"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <canvas id="canvas" aria-label="Junction drawing"></canvas>
+    <div id="busy" class="busy" role="status"><span></span>Reading drawing…</div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <section class="panel" aria-label="Inputs and output">
+    <button id="collapse" class="collapse" title="Toggle panel" aria-label="Toggle panel">›</button>
+    <div class="sec"><h2>Approaches</h2><div id="arms"></div></div>
+    <div class="sec"><h2>Parameters</h2><div id="params" class="params"></div></div>
+    <div class="sec out"><h2>Intergreen matrix <small>s · rows clear, columns enter</small></h2><div id="output"></div></div>
+    <p class="foot">Files stay in your browser. Results support, and don't replace, engineering judgement. <a href="https://github.com/Safadiyazan/intergreen" target="_blank" rel="noopener">Source &amp; docs</a></p>
+  </section>
+
+  <footer class="statusbar"><span id="status"></span><span id="hint"></span></footer>
+</body>
+</html>

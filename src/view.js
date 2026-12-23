@@ -1,0 +1,95 @@
+// Canvas view: world↔screen transform, CAD underlay and the user's overlay.
+import { state } from './state.js';
+import { handles } from './model.js';
+import { mid } from './geometry.js';
+
+export const PALETTE = ['#1a73e8', '#ea4335', '#f9ab00', '#34a853', '#a142f4', '#12b5cb', '#e8710a', '#e52592'];
+export const colorOf = arm => PALETTE[Math.max(0, state.project.arms.indexOf(arm)) % PALETTE.length];
+
+export class View {
+  constructor(canvas) {
+    this.cv = canvas; this.ctx = canvas.getContext('2d'); this.v = { cx: 0, cy: 0, s: 1 }; this.cadPath = null;
+    this.hover = null; this.draft = null; this.sol = null;
+    new ResizeObserver(() => this.resize()).observe(canvas);
+  }
+  resize() { const r = this.cv.getBoundingClientRect(), d = devicePixelRatio || 1; this.cv.width = r.width * d; this.cv.height = r.height * d; this.dpr = d; this.draw(); }
+  toScreen([x, y]) { const { cx, cy, s } = this.v, w = this.cv.width / this.dpr, h = this.cv.height / this.dpr; return [w / 2 + (x - cx) * s, h / 2 - (y - cy) * s]; }
+  toWorld(x, y) { const { cx, cy, s } = this.v, w = this.cv.width / this.dpr, h = this.cv.height / this.dpr; return [(x - w / 2) / s + cx, -(y - h / 2) / s + cy]; }
+  /** Fit a world box [cx, cy, span] or the whole drawing. */
+  fit(box) {
+    const r = this.cv.getBoundingClientRect();
+    if (!box) {
+      const P = state.cad.items.flatMap(i => i.pts).concat(state.project.arms.flatMap(a => [...(a.stop || []), ...(a.exit || [])]));
+      if (!P.length) box = { cx: 0, cy: 0, span: 80 };
+      else {
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        for (const [x, y] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        box = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, span: Math.max(x1 - x0, y1 - y0, 10) };
+      }
+    }
+    this.v = { cx: box.cx, cy: box.cy, s: 0.9 * Math.min(r.width, r.height) / box.span };
+    this.draw();
+  }
+  zoomAt(sx, sy, f) { const w = this.toWorld(sx, sy); this.v.s = Math.min(2000, Math.max(0.01, this.v.s * f)); const w2 = this.toWorld(sx, sy); this.v.cx += w[0] - w2[0]; this.v.cy += w[1] - w2[1]; this.draw(); }
+  pan(dx, dy) { this.v.cx -= dx / this.v.s; this.v.cy += dy / this.v.s; this.draw(); }
+  setCad() { const p = new Path2D(); for (const { pts } of state.cad.items) { p.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) p.lineTo(...pts[i]); } this.cadPath = p; }
+
+  draw() {
+    if (!this.dpr) return;
+    const { ctx, cv, v } = this, w = cv.width / this.dpr, h = cv.height / this.dpr;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.fillStyle = '#f6f7f9'; ctx.fillRect(0, 0, w, h);
+    this.grid(w, h);
+    if (this.cadPath) {
+      ctx.save(); ctx.translate(w / 2, h / 2); ctx.scale(v.s, -v.s); ctx.translate(-v.cx, -v.cy);
+      ctx.lineWidth = 1 / v.s; ctx.strokeStyle = '#b8bec6'; ctx.stroke(this.cadPath); ctx.restore();
+    }
+    const sol = this.sol, cell = state.ui.cell && sol?.cells[state.ui.cell];
+    const [ci, ei] = cell ? state.ui.cell.split('|') : [];
+    if (sol) for (const m of sol.mvs) {
+      const focus = m.id === ci ? '#ea4335' : m.id === ei ? '#1a73e8' : null;
+      if (cell && !focus) continue;
+      const arm = state.project.arms.find(a => a.id === m.from);
+      for (const e of m.edges) this.poly(e.pts, focus || colorOf(arm) + '66', focus ? 2.5 : 1.25);
+    }
+    if (cell) {
+      for (const q of cell.pts) this.dot(q.p, q === cell.crit ? 7 : 3.5, q === cell.crit ? '#202124' : '#5f6368', q === cell.crit);
+      for (const id of [ci, ei]) { const m = sol.mvs.find(x => x.id === id); handles(m).forEach(p => this.handle(p)); }
+    } else if (sol) { ctx.globalAlpha = 0.5; for (const c of Object.values(sol.cells)) for (const q of c.pts) this.dot(q.p, 1.8, '#5f6368'); ctx.globalAlpha = 1; }
+    for (const a of state.project.arms) {
+      const col = colorOf(a), act = a.id === state.ui.active;
+      if (a.stop) this.seg(a.stop, col, act ? 5 : 4, a.label);
+      if (a.exit) this.seg(a.exit, col, act ? 3 : 2, null, [6, 4]);
+    }
+    if (this.draft) this.seg(this.draft, '#202124', 2, null, [4, 4]);
+    if (this.hover) this.snapMark(this.hover);
+  }
+  grid(w, h) {
+    const { ctx, v } = this; let step = 1; while (step * v.s < 24) step *= step % 3 === 1 ? 5 : 2;
+    const a = this.toWorld(0, h), b = this.toWorld(w, 0);
+    ctx.beginPath(); ctx.strokeStyle = '#eceef1'; ctx.lineWidth = 1;
+    for (let x = Math.ceil(a[0] / step) * step; x < b[0]; x += step) { const s = this.toScreen([x, 0])[0]; ctx.moveTo(s, 0); ctx.lineTo(s, h); }
+    for (let y = Math.ceil(a[1] / step) * step; y < b[1]; y += step) { const s = this.toScreen([0, y])[1]; ctx.moveTo(0, s); ctx.lineTo(w, s); }
+    ctx.stroke();
+  }
+  poly(P, color, width) { const c = this.ctx; c.beginPath(); P.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](...this.toScreen(p))); c.strokeStyle = color; c.lineWidth = width; c.stroke(); }
+  seg(l, color, width, label, dash) {
+    const c = this.ctx; c.setLineDash(dash || []); c.lineCap = 'round'; this.poly(l, color, width); c.setLineDash([]);
+    if (label) {
+      const [x, y] = this.toScreen(mid(...l)); c.font = '600 11px "Google Sans", Roboto, sans-serif';
+      const w = c.measureText(label).width + 10; c.fillStyle = color; c.beginPath(); c.roundRect(x - w / 2, y - 18 - 9, w, 18, 9); c.fill();
+      c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, x, y - 18);
+    }
+  }
+  dot(p, r, color, ring) { const c = this.ctx, [x, y] = this.toScreen(p); c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = color; c.fill(); if (ring) { c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke(); } }
+  handle(p) { const c = this.ctx, [x, y] = this.toScreen(p); c.fillStyle = '#fff'; c.strokeStyle = '#1a73e8'; c.lineWidth = 1.5; c.beginPath(); c.rect(x - 4.5, y - 4.5, 9, 9); c.fill(); c.stroke(); }
+  snapMark({ p, kind }) {
+    const c = this.ctx, [x, y] = this.toScreen(p), r = 6; c.strokeStyle = '#e8710a'; c.lineWidth = 1.5; c.beginPath();
+    if (kind === 'end') c.rect(x - r, y - r, 2 * r, 2 * r);
+    else if (kind === 'mid') { c.moveTo(x, y - r); c.lineTo(x + r, y + r); c.lineTo(x - r, y + r); c.closePath(); }
+    else if (kind === 'cen') c.arc(x, y, r, 0, 7);
+    else if (kind === 'int') { c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); }
+    else c.arc(x, y, 2, 0, 7);
+    c.stroke();
+  }
+}
