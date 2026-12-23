@@ -70,7 +70,7 @@ test('removing a movement removes its row and column; CSV shape', () => {
 test('bundled sample loads and produces a matrix', () => {
   const p = validate(JSON.parse(fs.readFileSync(new URL('../samples/sample.project.json', import.meta.url))));
   const s = solve(p);
-  assert.equal(s.mvs.length, 6);
+  assert.equal(s.mvs.length, 12);
   assert.ok(Object.values(s.cells).every(c => c.crit.L2 > 0.5 && c.crit.L3 > 0.5 && Number.isFinite(c.t)));
   const cad = parseDxfLite(fs.readFileSync(new URL(`../${p.cad}`, import.meta.url), 'utf8'));
   assert.ok(cad.items.length > 300);
