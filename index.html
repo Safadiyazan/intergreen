@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Intergreen · signal intergreen matrix from DWG</title>
   <meta name="description" content="Free, open-source, client-side tool: draw stop lines on your DWG/DXF and get the intergreen matrix. Files never leave your browser.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1l7 7-7 7-7-7z' fill='%231a73e8'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="styles/app.css">
@@ -18,6 +18,7 @@
     <span id="title" class="title">Loading…</span>
     <nav class="actions" aria-label="File">
       <button id="sample" class="link">Sample</button>
+      <button id="blank" class="link" title="Start on an empty metric grid">Blank</button>
       <label class="link" title="Start a new junction from a DWG or DXF (processed locally)">New<input id="fileCad" type="file" accept=".dwg,.dxf" hidden></label>
       <label class="link">Open<input id="fileProj" type="file" accept=".json" hidden></label>
       <button id="save" class="link">Save</button>

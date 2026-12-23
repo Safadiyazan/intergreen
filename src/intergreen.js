@@ -1,7 +1,7 @@
 // Intergreen time at one conflict point — direct port of AutoIG `CalIG` (VBA).
 // Kept bit-for-bit compatible with the original, including the `S/80` acceleration term (S in m/s).
 
-export const DEFAULTS = Object.freeze({ vcf: 50, vcs: 20, ve: 40, vl: 6 });
+export const DEFAULTS = Object.freeze({ vcf: 50, vcs: 20, ve: 40, vl: 6, minIg: 4 });
 const DECEL = 3.5;   // A: clearance deceleration [m/s²]
 const REACT = 1;     // treact: reaction time [s]
 const FLOOR = -2;    // lower bound used by AutoIG
@@ -14,7 +14,7 @@ export function clearanceTime(S, L2, l) {
 }
 
 /**
- * Intergreen [s] for one conflict point.
+ * Intergreen [s] for one conflict point (raw CalIG value).
  * @param {number} L2 clearing distance: stop line → conflict point [m]
  * @param {number} L3 entering distance: stop line → conflict point [m]
  * @param {{vcf:number,vcs:number,ve:number,vl:number}} p speeds [km/h], vehicle length [m]
@@ -29,5 +29,6 @@ export function intergreen(L2, L3, p = DEFAULTS) {
 export function validateParams(p) {
   for (const k of ['vcf', 'vcs', 've']) if (!(p[k] > 0 && p[k] < 288)) return 'Speeds must be between 0 and 288 km/h.';
   if (!(p.vl >= 0 && p.vl < 50)) return 'Vehicle length must be between 0 and 50 m.';
+  if (p.minIg !== undefined && !(p.minIg >= -2 && p.minIg <= 20)) return 'Min intergreen must be between -2 and 20 s.';
   return '';
 }

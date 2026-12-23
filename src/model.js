@@ -73,13 +73,20 @@ export function solve(project) {
 
 const len = P => P.slice(1).reduce((s, p, i) => s + dist(p, P[i]), 0);
 
-/** Matrix value as shown and exported: whole seconds, rounded up. */
-export const show = t => Math.ceil(t - 1e-9);
+/** Compass label (N, NE, E, SE, S, SW, W, NW) from junction centroid to a point. */
+export function compassLabel(c, p) {
+  const deg = (Math.atan2(p[1] - c[1], p[0] - c[0]) * 180) / Math.PI;
+  const dirs = ['E', 'NE', 'N', 'NW', 'W', 'SW', 'S', 'SE'];
+  return dirs[((Math.round(deg / 45) % 8) + 8) % 8];
+}
+
+/** Matrix value as shown and exported: whole seconds, rounded up, floored at minIg if provided. */
+export const show = (t, minIg = -2) => Math.max(minIg, Math.ceil(t - 1e-9));
 
 /** CSV: rows = clearing, columns = entering. */
-export function toCsv(sol) {
+export function toCsv(sol, minIg = -2) {
   const esc = s => `"${String(s).replace(/"/g, '""')}"`;
   const head = ['Clearing \\ Entering', ...sol.mvs.map(m => m.label)].map(esc).join(',');
-  const rows = sol.mvs.map(a => [esc(a.label), ...sol.mvs.map(b => { const c = sol.cells[`${a.id}|${b.id}`]; return c ? show(c.t) : ''; })].join(','));
+  const rows = sol.mvs.map(a => [esc(a.label), ...sol.mvs.map(b => { const c = sol.cells[`${a.id}|${b.id}`]; return c ? show(c.t, minIg) : ''; })].join(','));
   return [head, ...rows].join('\r\n') + '\r\n';
 }
