@@ -17,12 +17,12 @@
     <span class="sep" aria-hidden="true"></span>
     <span id="title" class="title">Loading…</span>
     <nav class="actions" aria-label="File">
-      <button id="sample" class="link">Sample</button>
+      <button id="sample" class="link" title="Load built-in example junction">Sample</button>
       <button id="blank" class="link" title="Start on an empty metric grid">Blank</button>
-      <label class="link" title="Start a new junction from a DWG or DXF (processed locally)">New<input id="fileCad" type="file" accept=".dwg,.dxf" hidden></label>
-      <label class="link">Open<input id="fileProj" type="file" accept=".json" hidden></label>
-      <button id="save" class="link">Save</button>
-      <button id="csv" class="primary">Export CSV</button>
+      <label class="link" title="Import a DWG or DXF drawing locally">Import CAD<input id="fileCad" type="file" accept=".dwg,.dxf" hidden></label>
+      <label class="link" title="Open a saved .intergreen.json project">Open<input id="fileProj" type="file" accept=".json" hidden></label>
+      <button id="save" class="link" title="Save project & calculated matrix as JSON">Save</button>
+      <button id="csv" class="primary" title="Download intergreen matrix as CSV">Export CSV</button>
     </nav>
   </header>
 

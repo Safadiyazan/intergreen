@@ -144,7 +144,12 @@ $('#sample').addEventListener('click', loadSample);
 $('#blank').addEventListener('click', () => { state.project = blank('Blank junction'); state.ui.cell = null; state.ui.active = null; setCad({ layers: [], items: [] }, { cx: 0, cy: 0, span: 60 }); renderParams($('#params')); addArm(); setTool('stop'); toast('Blank metric grid ready. Draw the first stop line.'); });
 $('#fileCad').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openCad(f); });
 $('#fileProj').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openProject(f); });
-$('#save').addEventListener('click', () => download(`${safe(state.project.name)}.intergreen.json`, JSON.stringify({ ...state.project, view: { cx: view.v.cx, cy: view.v.cy, span: 0.9 * Math.min(cv.clientWidth, cv.clientHeight) / view.v.s } }, null, 2), 'application/json'));
+$('#save').addEventListener('click', () => {
+  const minIg = state.project.params.minIg ?? -2;
+  const results = sol ? { csv: toCsv(sol, minIg), movements: sol.mvs.map(m => m.label), minIg } : null;
+  download(`${safe(state.project.name)}.intergreen.json`, JSON.stringify({ ...state.project, view: { cx: view.v.cx, cy: view.v.cy, span: 0.9 * Math.min(cv.clientWidth, cv.clientHeight) / view.v.s }, results }, null, 2), 'application/json');
+  toast('Project & matrix saved.');
+});
 $('#csv').addEventListener('click', () => { if (!sol?.mvs.length) return toast('Nothing to export yet.', true); download(`${safe(state.project.name)}_intergreen.csv`, '\ufeff' + toCsv(sol, state.project.params.minIg ?? -2), 'text/csv'); });
 $('#collapse').addEventListener('click', () => { document.body.classList.toggle('panel-off'); });
 addEventListener('keydown', e => {
