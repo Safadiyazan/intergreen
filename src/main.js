@@ -168,7 +168,7 @@ $('#png').addEventListener('click', () => {
 $('#xls').addEventListener('click', () => {
   if (!sol?.mvs.length) return toast('Nothing to export yet.', true);
   download(`${safe(state.project.name)}_intergreen.xls`, toWorkbookXml(sol, state.project), 'application/vnd.ms-excel');
-  toast('Workbook downloaded (open in Google Sheets or Excel).');
+  toast('Workbook downloaded (open in any spreadsheet application).');
 });
 $('#csv').addEventListener('click', () => { if (!sol?.mvs.length) return toast('Nothing to export yet.', true); download(`${safe(state.project.name)}_intergreen.csv`, '\ufeff' + toCsv(sol, state.project.params.minIg ?? -2), 'text/csv'); });
 $('#collapse').addEventListener('click', () => { document.body.classList.toggle('panel-off'); });

@@ -1,4 +1,4 @@
-// Figma-style object snapping: endpoint, midpoint, centre (of closed shapes) and intersection.
+// Object snapping: endpoint, midpoint, centre (of closed shapes) and intersection.
 import { dist, mid, segX, add, mul, sub } from './geometry.js';
 
 /** Precompute candidate snap points from CAD polylines plus the user's own lines. */

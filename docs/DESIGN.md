@@ -76,7 +76,7 @@ and that is reproduced as-is for parity. The matrix cell is the **maximum over a
 | React/Vite | Build tooling adds more to maintain than it gives for a single screen. |
 
 ## 6. Security and privacy
-Everything is processed locally. There's no analytics, no cookies and no third-party requests apart from Google Fonts. The vendored WebAssembly is
+Everything is processed locally. There's no analytics, no cookies and no third-party network requests. The vendored WebAssembly is
 pinned (`@mlightcad/libredwg-web@0.10.0`). Project JSON is parsed with `JSON.parse` and validated before use. Labels are rendered as text, never as HTML.
 
 ## 7. Open questions

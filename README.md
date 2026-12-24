@@ -10,7 +10,7 @@ Free, open-source, **client-side** web app that calculates a signalised intersec
 - **Local DWG & DXF import:** click **Import CAD** to load `.dwg` or `.dxf` directly in the browser via vendored [LibreDWG WebAssembly](https://github.com/mlightcad/libredwg-web) (loaded lazily so the initial page stays fast).
 - **Civil-engineer workflow:**
   - Safe **Select / Pan** default — drawing a stop or exit line automatically returns the mouse to pan so no unintended lines are created.
-  - Clickable **Stop** and **Exit** chips on every approach, with Figma-style snapping (endpoint, midpoint, centre, intersection; hold `Alt` to bypass).
+  - Clickable **Stop** and **Exit** chips on every approach, with object snapping (endpoint, midpoint, centre, intersection; hold `Alt` to bypass).
   - One-click **`←` `↑` `→`** movement-type toggles per approach (Left, Through, Right) so each stop line can be restricted to its real signalised movements (e.g. `E1` Through only, `E2` Left only).
   - **Movements** picker (open by default) with **All on** / **All off** controls.
 - **AutoIG `CalIG` calculation:** checks all 4 edge combinations (`left/right × left/right`) per movement pair, filters touching-at-stop-line artefacts (`MIN_L = 0.5 m`), and applies a configurable **Min intergreen** floor (default `4 s`) while displaying the raw value in the cell drill-down.

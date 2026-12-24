@@ -23,4 +23,4 @@
 - [ ] Drag a handle — curve and intergreen time update live; **Reset paths** restores the default curve.
 - [ ] Upload a local `.dwg` and `.dxf` via **New** — WebAssembly loads lazily, drawing renders greyed out, no network upload occurs.
 - [ ] Draw Stop and Exit lines with endpoint / midpoint / centre / intersection snapping; hold `Alt` to temporarily disable snapping.
-- [ ] Export CSV and open in Excel / Google Sheets (UTF-8 BOM included).
+- [ ] Export CSV and Workbook (`.xls`) and open in spreadsheet software (UTF-8 BOM included for CSV).

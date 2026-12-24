@@ -76,7 +76,7 @@ export class View {
   seg(l, color, width, label, dash) {
     const c = this.ctx; c.setLineDash(dash || []); c.lineCap = 'round'; this.poly(l, color, width); c.setLineDash([]);
     if (label) {
-      const [x, y] = this.toScreen(mid(...l)); c.font = '600 11px "Google Sans", Roboto, sans-serif';
+      const [x, y] = this.toScreen(mid(...l)); c.font = '600 11px system-ui, -apple-system, Roboto, sans-serif';
       const w = c.measureText(label).width + 10; c.fillStyle = color; c.beginPath(); c.roundRect(x - w / 2, y - 18 - 9, w, 18, 9); c.fill();
       c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, x, y - 18);
     }

@@ -116,7 +116,7 @@ export function toCsv(sol, minIg = -2) {
   return [head, ...rows].join('\r\n') + '\r\n';
 }
 
-/** Multi-tab SpreadsheetML (.xls) workbook for Google Sheets & Excel: Matrix, Pairs, Parameters. */
+/** Multi-tab SpreadsheetML (.xls) workbook for spreadsheet applications: Matrix, Pairs, Parameters. */
 export function toWorkbookXml(sol, project = {}) {
   const minIg = project.params?.minIg ?? -2;
   const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
