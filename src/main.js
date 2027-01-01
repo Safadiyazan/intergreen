@@ -193,6 +193,13 @@ addEventListener('keydown', e => {
   }
 });
 
+// ---------- close header menus on click outside or item selection ----------
+document.addEventListener('click', e => {
+  document.querySelectorAll('details.menu[open]').forEach(d => {
+    if (!d.contains(e.target) || e.target.closest('[role="menuitem"]')) d.removeAttribute('open');
+  });
+});
+
 // ---------- start: last session if it was the user's own work, else the sample ----------
 const last = restore();
 if (last && !last.cad && last.arms.length) { loadProject(last); toast('Restored your last session. Load its drawing again with Import CAD.'); }

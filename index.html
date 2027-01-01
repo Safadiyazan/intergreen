@@ -15,16 +15,26 @@
     <div class="brand"><span class="mark" aria-hidden="true"></span>Intergreen</div>
     <span class="sep" aria-hidden="true"></span>
     <span id="title" class="title">Loading…</span>
-    <nav class="actions" aria-label="File">
-      <button id="sample" class="link" title="Load built-in example junction">Sample</button>
-      <button id="blank" class="link" title="Start on an empty metric grid">Blank</button>
-      <label class="link" title="Import a DWG or DXF drawing locally">Import CAD<input id="fileCad" type="file" accept=".dwg,.dxf" hidden></label>
-      <label class="link" title="Open a saved .intergreen.json project">Open<input id="fileProj" type="file" accept=".json" hidden></label>
-      <button id="save" class="link" title="Save project & calculated matrix as JSON">Save</button>
-      <span class="nav-sep" aria-hidden="true"></span>
-      <button id="png" class="link" title="Download labelled junction diagram as PNG">PNG</button>
-      <button id="xls" class="link" title="Download multi-tab workbook (Matrix, Pairs, Parameters)">Workbook</button>
-      <button id="csv" class="primary" title="Download intergreen matrix as CSV">Export CSV</button>
+    <nav class="actions" aria-label="Project and export">
+      <details class="menu">
+        <summary class="link">File ▾</summary>
+        <div class="drop" role="menu">
+          <button id="sample" role="menuitem" title="Load built-in example junction">Load sample junction</button>
+          <button id="blank" role="menuitem" title="Start on an empty metric grid">New blank grid</button>
+          <div class="drop-sep" role="separator"></div>
+          <label role="menuitem" title="Open a saved .intergreen.json project">Open project (.json)<input id="fileProj" type="file" accept=".json" hidden></label>
+          <button id="save" role="menuitem" title="Save project & calculated matrix as JSON">Save project (.json)</button>
+        </div>
+      </details>
+      <label class="link outline" title="Import a local DWG or DXF drawing">Import CAD<input id="fileCad" type="file" accept=".dwg,.dxf" hidden></label>
+      <details class="menu">
+        <summary class="primary">Export ▾</summary>
+        <div class="drop drop-r" role="menu">
+          <button id="csv" role="menuitem" title="Download intergreen matrix as CSV">Matrix (.csv)</button>
+          <button id="xls" role="menuitem" title="Download Matrix, Pairs & Distances, and Parameters">Workbook (.xls)</button>
+          <button id="png" role="menuitem" title="Download labelled junction diagram as PNG">Diagram (.png)</button>
+        </div>
+      </details>
     </nav>
   </header>
 
