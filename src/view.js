@@ -138,7 +138,13 @@ export class View {
     const ve = (eb.kind === 'ped' ? (params.vp ?? 1.2) : (params.ve / 3.6)) || 10;
     const lenC = this.polyLen(ea), lenE = this.polyLen(ebe), vl = ca.kind === 'ped' ? 0.6 : (params.vl || 6);
     const dur = Math.max((lenC + vl) / vc, ig + lenE / ve, 2);
-    this.anim = { t: 0, dur, t0: performance.now(), ig, vc, ve, vl, ea, eb: ebe, lenC, lenE, pedC: ca.kind === 'ped', pedE: eb.kind === 'ped' };
+    const midPt = m => {
+      if (!m?.edges?.length) return null;
+      if (m.edges.length < 2) return m.edges[0].pts[0];
+      const a = m.edges[0].pts[0], b = m.edges[1].pts[0];
+      return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    };
+    this.anim = { t: 0, dur, t0: performance.now(), ig, vc, ve, vl, ea, eb: ebe, lenC, lenE, pedC: ca.kind === 'ped', pedE: eb.kind === 'ped', stopC: midPt(ca), stopE: midPt(eb) };
     const tick = now => {
       if (!this.anim) return;
       this.anim.t = (now - this.anim.t0) / 1000;
@@ -149,8 +155,16 @@ export class View {
     this.raf = requestAnimationFrame(tick);
   }
   stopReplay() { if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; this.anim = null; this.draw(); }
+  signalLight(p, color) {
+    if (!p) return;
+    const [x, y] = this.toScreen(p), c = this.ctx;
+    c.beginPath(); c.arc(x, y, 7, 0, 7); c.fillStyle = '#181a1f'; c.fill();
+    c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fillStyle = color; c.fill();
+  }
   drawAnim() {
     const a = this.anim, sC = a.t * a.vc, sE = Math.max(0, a.t - a.ig) * a.ve;
+    this.signalLight(a.stopC, a.t < 1 ? '#fbbc04' : '#ea4335');
+    this.signalLight(a.stopE, a.t < a.ig ? '#ea4335' : '#34a853');
     this.vehicle(a.ea, sC, a.pedC ? 0.8 : a.vl, '#ea4335', a.pedC);
     if (a.t >= a.ig) this.vehicle(a.eb, sE, a.pedE ? 0.8 : a.vl, '#1a73e8', a.pedE);
   }
