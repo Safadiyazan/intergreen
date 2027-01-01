@@ -82,13 +82,14 @@ export function renderOutput(root, sol) {
         h('button', { class: 'ghost', disabled: !hasAdj, onclick: () => { delete P.adjust[ca.id]; delete P.adjust[eb.id]; emit(); } }, 'Reset paths'))));
   }
   const all = allMovements();
-  const offCount = all.filter(([id]) => P.off.includes(id)).length;
-  kids.push(h('details', { class: 'mvlist', open: true }, h('summary', {}, `Movements (${sol.mvs.length} on, ${offCount} off)`),
-    h('div', { class: 'row' },
-      h('button', { class: 'ghost', onclick: () => { P.off = []; state.ui.cell = null; emit(); } }, 'All on'),
-      h('button', { class: 'ghost', onclick: () => { P.off = all.map(([id]) => id); state.ui.cell = null; emit(); } }, 'All off')),
-    ...all.map(([id, label]) => h('label', { class: 'check' },
-      h('input', { type: 'checkbox', checked: !P.off.includes(id), onchange: e => { P.off = e.target.checked ? P.off.filter(x => x !== id) : [...P.off, id]; state.ui.cell = null; emit(); } }), label))));
+  const active = all.filter(([id]) => !P.off.includes(id));
+  const hiddenCount = all.length - active.length;
+  kids.push(h('details', { class: 'mvlist', open: true }, h('summary', {}, `Movements (${active.length})`),
+    hiddenCount > 0 && h('div', { class: 'row' },
+      h('button', { class: 'ghost', onclick: () => { P.off = []; state.ui.cell = null; emit(); } }, `Restore ${hiddenCount} removed`)),
+    ...active.map(([id, label]) => h('div', { class: 'check' },
+      h('span', {}, label),
+      h('button', { class: 'icon', title: `Remove ${label}`, 'aria-label': `Remove movement ${label}`, onclick: () => { P.off = [...P.off, id]; state.ui.cell = null; emit(); } }, '×')))));
   root.replaceChildren(...kids);
 }
 
