@@ -62,7 +62,16 @@ export class View {
       if (a.stop) this.seg(a.stop, col, act ? 5 : 4, a.label);
       if (a.exit) this.seg(a.exit, col, act ? 3 : 2, `${a.label}′`, [6, 4]);
     }
-    if (this.draft) this.seg(this.draft, '#202124', 2, null, [4, 4]);
+    if (this.draft) {
+      const arm = state.project.arms.find(a => a.id === state.ui.active);
+      const col = arm ? colorOf(arm) : '#1a73e8';
+      const isExit = state.ui.tool === 'exit';
+      const d = Math.hypot(this.draft[1][0] - this.draft[0][0], this.draft[1][1] - this.draft[0][1]);
+      const lbl = d > 0.05 ? `${d.toFixed(1)} m` : null;
+      this.seg(this.draft, col, isExit ? 2.5 : 4, lbl, isExit ? [6, 4] : null);
+      this.dot(this.draft[0], 4.5, col, true);
+      if (d > 0.05) this.dot(this.draft[1], 3.5, col, true);
+    }
     if (this.hover) this.snapMark(this.hover);
   }
   grid(w, h) {

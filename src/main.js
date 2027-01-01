@@ -140,7 +140,9 @@ function status(kind) {
     pill.textContent = '';
   } else {
     const label = state.ui.tool === 'stop' ? 'Stop line' : 'Exit line';
-    pill.textContent = `Drawing ${label}${arm ? ' for ' + arm.label : ''} · click 2 points · Esc to cancel`;
+    const d = pending && view.draft ? Math.hypot(view.draft[1][0] - view.draft[0][0], view.draft[1][1] - view.draft[0][1]) : 0;
+    const step = pending ? `click 2nd point${d > 0.05 ? ' (' + d.toFixed(1) + ' m)' : ''}` : 'click 1st point';
+    pill.textContent = `${label}${arm ? ' · ' + arm.label : ''} — ${step} · Esc to cancel`;
     pill.className = 'mode-pill show';
   }
   $('#status').textContent = `${cur[0].toFixed(2)}, ${cur[1].toFixed(2)} m${kind ? ' · ' + SNAP[kind] : ''}`;
