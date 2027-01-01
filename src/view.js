@@ -127,7 +127,7 @@ export class View {
     for (let i = 0; i < n; i++) out.push([(L[i][0] + R[i][0]) / 2, (L[i][1] + R[i][1]) / 2]);
     return out;
   }
-  startReplay(key, cell, sol, params) {
+  startReplay(key, cell, sol, params, onDone) {
     this.stopReplay();
     const [ci, ei] = key.split('|');
     const ca = sol.mvs.find(m => m.id === ci), eb = sol.mvs.find(m => m.id === ei);
@@ -144,7 +144,10 @@ export class View {
       const a = m.edges[0].pts[0], b = m.edges[1].pts[0];
       return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     };
-    this.anim = { t: 0, dur, t0: performance.now(), ig, vc, ve, vl, ea, eb: ebe, lenC, lenE, pedC: ca.kind === 'ped', pedE: eb.kind === 'ped', stopC: midPt(ca), stopE: midPt(eb) };
+    this.anim = { t: 0, dur, t0: performance.now(), ig, vc, ve, vl, ea, eb: ebe, lenC, lenE, pedC: ca.kind === 'ped', pedE: eb.kind === 'ped', stopC: midPt(ca), stopE: midPt(eb), onDone };
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.anim.t = Math.min(ig, dur); this.draw(); return;
+    }
     const tick = now => {
       if (!this.anim) return;
       this.anim.t = (now - this.anim.t0) / 1000;
@@ -154,10 +157,16 @@ export class View {
     };
     this.raf = requestAnimationFrame(tick);
   }
-  stopReplay() { if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; this.anim = null; this.draw(); }
+  stopReplay() {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    const cb = this.anim?.onDone;
+    this.raf = 0; this.anim = null; this.draw();
+    if (cb) cb();
+  }
   signalLight(p, color) {
     if (!p) return;
     const [x, y] = this.toScreen(p), c = this.ctx;
+    c.beginPath(); c.arc(x, y, 10, 0, 7); c.fillStyle = color + '33'; c.fill();
     c.beginPath(); c.arc(x, y, 7, 0, 7); c.fillStyle = '#181a1f'; c.fill();
     c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fillStyle = color; c.fill();
   }
@@ -167,6 +176,12 @@ export class View {
     this.signalLight(a.stopE, a.t < a.ig ? '#ea4335' : '#34a853');
     this.vehicle(a.ea, sC, a.pedC ? 0.8 : a.vl, '#ea4335', a.pedC);
     if (a.t >= a.ig) this.vehicle(a.eb, sE, a.pedE ? 0.8 : a.vl, '#1a73e8', a.pedE);
+    const c = this.ctx, w = this.cv.width / this.dpr, phase = a.t < a.ig ? 'Clearing' : 'Entering';
+    const txt = `t = ${a.t.toFixed(1)} s · IG = ${a.ig} s · ${phase}`;
+    c.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+    const tw = c.measureText(txt).width + 20, x = w / 2 - tw / 2, y = 64;
+    c.fillStyle = '#181a1feb'; c.beginPath(); c.roundRect(x, y, tw, 28, 14); c.fill();
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, w / 2, y + 14);
   }
   polyLen(P) { let l = 0; for (let i = 1; i < P.length; i++) l += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return l; }
   sampleAt(P, s) {
@@ -184,7 +199,11 @@ export class View {
   }
   vehicle(P, dist, length, color, isPed) {
     const { p, ang } = this.sampleAt(P, dist), [x, y] = this.toScreen(p), c = this.ctx;
-    if (isPed) { this.dot(p, 5, color, true); return; }
+    if (isPed) {
+      c.beginPath(); c.arc(x, y, 9, 0, 7); c.fillStyle = color + '33'; c.fill();
+      this.dot(p, 5.5, color, true);
+      return;
+    }
     const w = Math.max(10, length * this.v.s), h = Math.max(5, 2.0 * this.v.s);
     c.save(); c.translate(x, y); c.rotate(ang);
     c.fillStyle = color; c.strokeStyle = '#fff'; c.lineWidth = 1.5;

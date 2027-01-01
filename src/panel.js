@@ -92,7 +92,7 @@ export function renderOutput(root, sol) {
         h('dt', {}, 'Conflict points'), h('dd', {}, String(c.pts.length)), h('dt', {}, 'Edges'), h('dd', {}, h('span', { class: 'clr' }, c.crit.ea), ' × ', h('span', { class: 'ent' }, c.crit.eb))),
       h('p', { class: 'hint' }, 'Drag the square handles on the canvas to adjust either path.'),
       h('div', { class: 'row' },
-        h('button', { class: 'ghost', title: 'Animate clearing and entering movement along the paths', onclick: () => replayFn(state.ui.cell, c, sol) }, '▶ Play replay'),
+        h('button', { class: 'ghost', title: 'Animate clearing and entering movement along the paths', onclick: () => replayFn(state.ui.cell, c, sol) }, state.ui.playing === state.ui.cell ? '■ Stop' : '▶ Play replay'),
         h('button', { class: 'ghost', disabled: !hasAdj, onclick: () => { delete P.adjust[ca.id]; delete P.adjust[eb.id]; emit(); } }, 'Reset paths'))));
   }
   root.replaceChildren(...kids);

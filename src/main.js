@@ -10,7 +10,12 @@ import { sub, add } from './geometry.js';
 
 const $ = s => document.querySelector(s);
 const view = new View($('#canvas'));
-setReplayHandler((key, cell, s) => view.startReplay(key, cell, s, state.project.params));
+setReplayHandler((key, cell, s) => {
+  if (state.ui.playing === key) { view.stopReplay(); return; }
+  state.ui.playing = key;
+  renderOutput($('#output'), s);
+  view.startReplay(key, cell, s, state.project.params, () => { state.ui.playing = null; renderOutput($('#output'), sol); });
+});
 let index = buildIndex([]), sol = null;
 const SAMPLE = 'samples/sample.project.json';
 
