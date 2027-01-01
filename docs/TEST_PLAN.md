@@ -14,7 +14,7 @@
 - **Line orientation**: verifies `orient()` returns the inward unit normal and sorts endpoints into left/right of travel (including avoiding `-0`).
 - **4-arm symmetric junction**: verifies 12 movements, rotational symmetry of matrix values, no same-approach conflicts, and merge conflicts at shared exits.
 - **Movement toggling & CSV export**: verifies removing a movement drops its row and column, CSV dimensions match, and `show()` rounds up to whole seconds cleanly.
-- **Bundled sample**: verifies `samples/sample.project.json` validates, parses `TR-IGMatrix-D4-gefen-YS-v02.dxf` (> 300 polylines), produces 7 movements (unique exit lines, same-arm `E1↔E2` excluded), and every cell has `L2 > 0.5 m`, `L3 > 0.5 m`, and a finite `t`.
+- **Bundled sample**: verifies `samples/sample.project.json` validates, parses `TR-IGMatrix-D4-gefen-YS-v02.dxf` (> 300 polylines), produces 4 movements (unique exit lines, no U-turns, no `S` right turn), and every cell has `L2 > 0.5 m`, `L3 > 0.5 m`, and a finite `t`.
 - **Untrusted JSON validation**: rejects missing `arms`, malformed lines, duplicate IDs, sanitizes `turns`, and truncates long/HTML labels.
 - **Independent stops/exits**: verifies two stop lines on the same arm generate separate movements.
 
