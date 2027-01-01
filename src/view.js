@@ -120,18 +120,25 @@ export class View {
     else c.arc(x, y, 2, 0, 7);
     c.stroke();
   }
+  centerline(m) {
+    if (!m?.edges?.length) return [];
+    if (m.edges.length < 2) return m.edges[0].pts;
+    const L = m.edges[0].pts, R = m.edges[1].pts, n = Math.min(L.length, R.length), out = [];
+    for (let i = 0; i < n; i++) out.push([(L[i][0] + R[i][0]) / 2, (L[i][1] + R[i][1]) / 2]);
+    return out;
+  }
   startReplay(key, cell, sol, params) {
     this.stopReplay();
     const [ci, ei] = key.split('|');
     const ca = sol.mvs.find(m => m.id === ci), eb = sol.mvs.find(m => m.id === ei);
-    const ea = ca?.edges.find(e => e.side === cell.crit.ea), ebe = eb?.edges.find(e => e.side === cell.crit.eb);
-    if (!ea || !ebe) return;
+    const ea = this.centerline(ca), ebe = this.centerline(eb);
+    if (ea.length < 2 || ebe.length < 2) return;
     const minIg = params.minIg ?? 4, ig = Math.max(minIg, Math.ceil(cell.t - 1e-9));
     const vc = (ca.kind === 'ped' ? (params.vp ?? 1.2) : (params.vcf / 3.6)) || 10;
     const ve = (eb.kind === 'ped' ? (params.vp ?? 1.2) : (params.ve / 3.6)) || 10;
-    const lenC = this.polyLen(ea.pts), lenE = this.polyLen(ebe.pts), vl = ca.kind === 'ped' ? 0.6 : (params.vl || 6);
+    const lenC = this.polyLen(ea), lenE = this.polyLen(ebe), vl = ca.kind === 'ped' ? 0.6 : (params.vl || 6);
     const dur = Math.max((lenC + vl) / vc, ig + lenE / ve, 2);
-    this.anim = { t: 0, dur, t0: performance.now(), ig, vc, ve, vl, ea: ea.pts, eb: ebe.pts, lenC, lenE, pedC: ca.kind === 'ped', pedE: eb.kind === 'ped' };
+    this.anim = { t: 0, dur, t0: performance.now(), ig, vc, ve, vl, ea, eb: ebe, lenC, lenE, pedC: ca.kind === 'ped', pedE: eb.kind === 'ped' };
     const tick = now => {
       if (!this.anim) return;
       this.anim.t = (now - this.anim.t0) / 1000;
