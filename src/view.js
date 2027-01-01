@@ -32,7 +32,7 @@ export class View {
   }
   zoomAt(sx, sy, f) { const w = this.toWorld(sx, sy); this.v.s = Math.min(2000, Math.max(0.01, this.v.s * f)); const w2 = this.toWorld(sx, sy); this.v.cx += w[0] - w2[0]; this.v.cy += w[1] - w2[1]; this.draw(); }
   pan(dx, dy) { this.v.cx -= dx / this.v.s; this.v.cy += dy / this.v.s; this.draw(); }
-  setCad() { const p = new Path2D(); for (const { pts } of state.cad.items) { p.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) p.lineTo(...pts[i]); } this.cadPath = p; }
+  setCad() { const p = new Path2D(); for (const { pts } of state.cad.items) { if (!pts.length) continue; p.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) p.lineTo(...pts[i]); } this.cadPath = p; }
 
   draw() {
     if (!this.dpr) return;
@@ -54,7 +54,7 @@ export class View {
     }
     if (cell) {
       for (const q of cell.pts) this.dot(q.p, q === cell.crit ? 7 : 3.5, q === cell.crit ? '#202124' : '#5f6368', q === cell.crit);
-      for (const id of [ci, ei]) { const m = sol.mvs.find(x => x.id === id); handles(m).forEach(p => this.handle(p)); }
+      for (const id of [ci, ei]) { const m = sol.mvs.find(x => x.id === id); if (m) handles(m).forEach(p => this.handle(p)); }
     } else if (sol) { ctx.globalAlpha = 0.5; for (const c of Object.values(sol.cells)) for (const q of c.pts) this.dot(q.p, 1.8, '#5f6368'); ctx.globalAlpha = 1; }
     for (const a of state.project.arms) {
       const col = colorOf(a), act = a.id === state.ui.active;

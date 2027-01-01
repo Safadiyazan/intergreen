@@ -39,9 +39,15 @@ export function validate(j) {
   const p = { ...DEFAULTS, ...(j.params || {}) };
   for (const k in DEFAULTS) p[k] = Number(p[k]);
   const adjust = {};
-  for (const [k, v] of Object.entries(j.adjust || {})) if (v && (v.o1 === undefined || pt(v.o1)) && (v.o2 === undefined || pt(v.o2))) adjust[k] = { o1: v.o1, o2: v.o2 };
+  for (const [k, v] of Object.entries(j.adjust || {})) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    if (v && (v.o1 === undefined || pt(v.o1)) && (v.o2 === undefined || pt(v.o2))) adjust[k] = { o1: v.o1, o2: v.o2 };
+  }
+  const view = j.view && Number.isFinite(j.view.cx) && Number.isFinite(j.view.cy) && j.view.span > 0
+    ? { cx: j.view.cx, cy: j.view.cy, span: j.view.span }
+    : undefined;
   return {
-    name: String(j.name ?? 'Untitled junction').slice(0, 80), cad: typeof j.cad === 'string' ? j.cad : null, view: j.view,
+    name: String(j.name ?? 'Untitled junction').slice(0, 80), cad: typeof j.cad === 'string' ? j.cad : null, view,
     arms, params: p, tightness: Math.min(1, Math.max(0.1, Number(j.tightness) || 0.5)), adjust,
     off: Array.isArray(j.off) ? j.off.map(String) : [],
   };

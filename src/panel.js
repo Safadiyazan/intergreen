@@ -34,7 +34,7 @@ export function renderArms(root) {
       turnBtn(a, 'L', '←', 'Allow left turn'),
       turnBtn(a, 'T', '↑', 'Allow through'),
       turnBtn(a, 'R', '→', 'Allow right turn'),
-      h('button', { class: 'icon', title: 'Delete approach', 'aria-label': `Delete approach ${a.label}`, onclick: e => { e.stopPropagation(); P.arms = P.arms.filter(x => x !== a); state.ui.cell = null; emit(); } }, '×'))),
+      h('button', { class: 'icon', title: 'Delete approach', 'aria-label': `Delete approach ${a.label}`, onclick: e => { e.stopPropagation(); P.arms = P.arms.filter(x => x !== a); if (state.ui.active === a.id) state.ui.active = P.arms[0]?.id ?? null; state.ui.cell = null; emit(); } }, '×'))),
     h('button', { class: 'ghost', onclick: () => addArm() }, '+ Add approach'));
 }
 
@@ -65,12 +65,13 @@ export function renderOutput(root, sol) {
       if (!c) return h('td', { class: a.id === b ? 'diag' : '' });
       return h('td', { class: 'hit' + (state.ui.cell === key ? ' sel' : ''), tabindex: 0, title: `raw ${c.t.toFixed(2)} s`,
         onclick: () => { state.ui.cell = state.ui.cell === key ? null : key; emit(false); },
-        onkeydown: e => { if (e.key === 'Enter') { state.ui.cell = key; emit(false); } } }, String(show(c.t, minIg)));
+        onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); state.ui.cell = state.ui.cell === key ? null : key; emit(false); } } }, String(show(c.t, minIg)));
     })))));
   const kids = [h('div', { class: 'scroll' }, table)];
   const c = state.ui.cell && sol.cells[state.ui.cell];
   if (c) {
     const [ca, eb] = state.ui.cell.split('|').map(id => sol.mvs.find(m => m.id === id));
+    const hasAdj = Boolean(P.adjust[ca.id] || P.adjust[eb.id]);
     kids.push(h('div', { class: 'detail' },
       h('div', { class: 'big' }, `${c.t.toFixed(2)} s`, h('span', {}, ` → ${show(c.t, minIg)} s`)),
       h('div', { class: 'pair' }, h('b', { class: 'clr' }, ca.label), ' clears · ', h('b', { class: 'ent' }, eb.label), ' enters'),
@@ -78,10 +79,11 @@ export function renderOutput(root, sol) {
         h('dt', {}, 'Conflict points'), h('dd', {}, String(c.pts.length)), h('dt', {}, 'Edges'), h('dd', {}, `${c.crit.ea} × ${c.crit.eb}`)),
       h('p', { class: 'hint' }, 'Drag the square handles on the canvas to adjust either path.'),
       h('div', { class: 'row' },
-        h('button', { class: 'ghost', onclick: () => { delete P.adjust[ca.id]; delete P.adjust[eb.id]; emit(); } }, 'Reset paths'))));
+        h('button', { class: 'ghost', disabled: !hasAdj, onclick: () => { delete P.adjust[ca.id]; delete P.adjust[eb.id]; emit(); } }, 'Reset paths'))));
   }
   const all = allMovements();
-  kids.push(h('details', { class: 'mvlist', open: true }, h('summary', {}, `Movements (${sol.mvs.length} on, ${P.off.length} off)`),
+  const offCount = all.filter(([id]) => P.off.includes(id)).length;
+  kids.push(h('details', { class: 'mvlist', open: true }, h('summary', {}, `Movements (${sol.mvs.length} on, ${offCount} off)`),
     h('div', { class: 'row' },
       h('button', { class: 'ghost', onclick: () => { P.off = []; state.ui.cell = null; emit(); } }, 'All on'),
       h('button', { class: 'ghost', onclick: () => { P.off = all.map(([id]) => id); state.ui.cell = null; emit(); } }, 'All off')),

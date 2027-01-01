@@ -29,7 +29,7 @@ function setCad(cad, fitBox) { state.cad = cad; index = buildIndex(cad.items); v
 async function loadProject(p, fit = true) {
   state.project = p; state.ui.cell = null; state.ui.active = p.arms[0]?.id ?? null;
   if (p.cad && /^samples\/[\w.-]+\.dxf$/.test(p.cad)) setCad(parseDxfLite(await (await fetch(p.cad)).text()), fit && p.view);
-  else if (fit) view.fit(p.view);
+  else setCad({ layers: [], items: [] }, fit && p.view);
   renderParams($('#params')); emit();
 }
 
@@ -52,6 +52,7 @@ async function openCad(file) {
 }
 
 async function openProject(file) {
+  if (file.size > 5e6) return toast('Project file is larger than 5 MB.', true);
   try { const p = validate(JSON.parse(await file.text())); await loadProject(p); toast('Project opened.'); }
   catch (e) { toast(e.message, true); }
 }
@@ -88,7 +89,9 @@ function hitHandle(e) {
   if (!state.ui.cell || !sol?.cells[state.ui.cell]) return null;
   const [sx, sy] = local(e);
   for (const id of state.ui.cell.split('|')) {
-    const m = sol.mvs.find(x => x.id === id), hs = handles(m);
+    const m = sol.mvs.find(x => x.id === id);
+    if (!m) continue;
+    const hs = handles(m);
     for (let i = 0; i < 2; i++) { const [hx, hy] = view.toScreen(hs[i]); if (Math.abs(hx - sx) < 8 && Math.abs(hy - sy) < 8) return { id, i }; }
   }
   return null;
@@ -115,7 +118,7 @@ cv.addEventListener('pointermove', e => {
   }
   const s = state.ui.tool === 'select' ? null : pick(e);
   view.hover = s?.kind ? s : null;
-  if (pending) view.draft = [pending, s.p];
+  if (pending && s) view.draft = [pending, s.p];
   cur = view.toWorld(sx, sy); status(s?.kind); view.draw();
 });
 cv.addEventListener('pointerup', () => { if (drag?.handle) emit(); drag = null; });
@@ -170,16 +173,20 @@ $('#xls').addEventListener('click', () => {
   download(`${safe(state.project.name)}_intergreen.xls`, toWorkbookXml(sol, state.project), 'application/vnd.ms-excel');
   toast('Workbook downloaded (open in any spreadsheet application).');
 });
-$('#csv').addEventListener('click', () => { if (!sol?.mvs.length) return toast('Nothing to export yet.', true); download(`${safe(state.project.name)}_intergreen.csv`, '\ufeff' + toCsv(sol, state.project.params.minIg ?? -2), 'text/csv'); });
+$('#csv').addEventListener('click', () => {
+  if (!sol?.mvs.length) return toast('Nothing to export yet.', true);
+  download(`${safe(state.project.name)}_intergreen.csv`, '\ufeff' + toCsv(sol, state.project.params.minIg ?? -2), 'text/csv');
+  toast('Matrix CSV downloaded.');
+});
 $('#collapse').addEventListener('click', () => { document.body.classList.toggle('panel-off'); });
 addEventListener('keydown', e => {
   if (e.target.closest('input')) return;
   const k = e.key.toLowerCase();
   if (k === 'v') setTool('select'); else if (k === 's') setTool('stop'); else if (k === 'e') setTool('exit'); else if (k === 'f') view.fit();
-  else if (k === 'escape') { pending = null; view.draft = null; state.ui.cell = null; emit(false); }
+  else if (k === 'escape') { pending = null; view.draft = null; state.ui.cell = null; state.ui.tool = 'select'; emit(false); }
 });
 
 // ---------- start: last session if it was the user's own work, else the sample ----------
 const last = restore();
-if (last && !last.cad && last.arms.length) { loadProject(last); toast('Restored your last session. Load its drawing again with New.'); }
+if (last && !last.cad && last.arms.length) { loadProject(last); toast('Restored your last session. Load its drawing again with Import CAD.'); }
 else loadSample();

@@ -108,9 +108,12 @@ export function compassLabel(c, p) {
 /** Matrix value as shown and exported: whole seconds, rounded up, floored at minIg if provided. */
 export const show = (t, minIg = -2) => Math.max(minIg, Math.ceil(t - 1e-9));
 
+/** Prefix strings starting with formula triggers to prevent spreadsheet injection. */
+const safeCell = s => /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+
 /** CSV: rows = clearing, columns = entering. */
 export function toCsv(sol, minIg = -2) {
-  const esc = s => `"${String(s).replace(/"/g, '""')}"`;
+  const esc = s => `"${safeCell(String(s)).replace(/"/g, '""')}"`;
   const head = ['Clearing \\ Entering', ...sol.mvs.map(m => m.label)].map(esc).join(',');
   const rows = sol.mvs.map(a => [esc(a.label), ...sol.mvs.map(b => { const c = sol.cells[`${a.id}|${b.id}`]; return c ? show(c.t, minIg) : ''; })].join(','));
   return [head, ...rows].join('\r\n') + '\r\n';
@@ -119,7 +122,7 @@ export function toCsv(sol, minIg = -2) {
 /** Multi-tab SpreadsheetML (.xls) workbook for spreadsheet applications: Matrix, Pairs, Parameters. */
 export function toWorkbookXml(sol, project = {}) {
   const minIg = project.params?.minIg ?? -2;
-  const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const x = s => safeCell(String(s)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const cell = v => (v === '' || v === null || v === undefined) ? '<Cell/>'
     : typeof v === 'number' && Number.isFinite(v) ? `<Cell><Data ss:Type="Number">${v}</Data></Cell>`
     : `<Cell><Data ss:Type="String">${x(v)}</Data></Cell>`;
