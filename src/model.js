@@ -1,6 +1,6 @@
 // Junction model: movements, edge paths, conflict points and the intergreen matrix. Pure (no DOM).
 import { sub, add, mul, mid, dist, cross, unit, dot, bezier, crossings } from './geometry.js';
-import { intergreen } from './intergreen.js';
+import { intergreenPair } from './intergreen.js';
 
 const MIN_L = 0.5; // [m] crossings closer than this to a stop line are geometric touches, not conflicts
 
@@ -53,7 +53,7 @@ export function turnType(from, to, c) {
  *  Supports either { stops, exits, movements } (multi-phase per arm) or legacy { arms }. */
 export function solve(project) {
   const off = new Set(project.off || []);
-  let stops, exits, pairs;
+  let stops, exits, pairs, pedMvs = [];
   if (Array.isArray(project.stops) && Array.isArray(project.exits)) {
     stops = project.stops.filter(s => s.line);
     exits = project.exits.filter(e => e.line);
@@ -61,34 +61,42 @@ export function solve(project) {
       ? project.movements.map(m => [stops.find(s => s.id === m.from), exits.find(e => e.id === m.to), m.id, m.label]).filter(p => p[0] && p[1])
       : stops.flatMap(s => exits.filter(e => e.id !== s.id && e.arm !== s.arm).map(e => [s, e]));
   } else {
-    const list = (project.arms || []).filter(a => a.stop && a.exit);
+    const all = project.arms || [];
+    const list = all.filter(a => a.kind !== 'ped' && a.stop && a.exit);
+    pedMvs = all.filter(a => a.kind === 'ped' && a.stop);
     stops = list.map(a => ({ id: a.id, label: a.label, line: a.stop }));
     exits = list.map(a => ({ id: a.id, label: a.label, line: a.exit }));
     pairs = list.map((a, i) => [stops[i], exits[i], a.id, a.label]);
   }
-  const c = centroid([...stops.map(s => ({ stop: s.line })), ...exits.map(e => ({ exit: e.line }))]);
+  const c = centroid([...stops.map(s => ({ stop: s.line })), ...exits.map(e => ({ exit: e.line })), ...pedMvs.map(p => ({ stop: p.stop }))]);
   const mvs = [];
   for (const [s, e, customId, customLabel] of pairs) {
     const id = customId || mvId(s, e);
     if (off.has(id)) continue;
     const from = { id: s.id, label: s.label, stop: s.line }, to = { id: e.id, label: e.label, exit: e.line };
     const turn = turnType(from, to, c);
-    mvs.push({ id, from: s.id, to: e.id, turn, label: customLabel || `${s.label}→${e.label}`, edges: edges(from, to, c, { tightness: project.tightness, adjust: project.adjust?.[id] }) });
+    mvs.push({ id, from: s.id, to: e.id, kind: 'veh', turn, label: customLabel || `${s.label}→${e.label}`, edges: edges(from, to, c, { tightness: project.tightness, adjust: project.adjust?.[id] }) });
+  }
+  for (const p of pedMvs) {
+    if (off.has(p.id)) continue;
+    mvs.push({ id: p.id, from: p.id, to: p.id, kind: 'ped', turn: 'P', label: p.label, edges: [{ side: 'cross', ctrl: [p.stop[0], p.stop[0], p.stop[1], p.stop[1]], pts: [p.stop[0], p.stop[1]] }] });
   }
   const cells = {};
   for (const a of mvs) for (const b of mvs) {
     if (a.from === b.from) continue; // same stop line = same signal group (no conflict)
+    if (a.kind === 'ped' && b.kind === 'ped') continue; // pedestrian crossings do not conflict with each other
     const pts = [];
     for (const ea of a.edges) for (const eb of b.edges) {
       // Ignore touches at a stop line (adjacent stop and exit lines often share an endpoint).
-      for (const x of crossings(ea.pts, eb.pts)) if (x.a > MIN_L && x.b > MIN_L) pts.push({ p: x.p, L2: x.a, L3: x.b, ea: ea.side, eb: eb.side });
+      const minA = a.kind === 'ped' ? 0 : MIN_L, minB = b.kind === 'ped' ? 0 : MIN_L;
+      for (const x of crossings(ea.pts, eb.pts)) if (x.a > minA && x.b > minB) pts.push({ p: x.p, L2: x.a, L3: x.b, ea: ea.side, eb: eb.side });
     }
-    if (a.to === b.to) for (const ea of a.edges) for (const eb of b.edges) {   // merge at a shared exit
+    if (a.kind === 'veh' && b.kind === 'veh' && a.to === b.to) for (const ea of a.edges) for (const eb of b.edges) {   // merge at a shared exit
       const pa = ea.pts.at(-1), pb = eb.pts.at(-1);
       if (dist(pa, pb) < 1e-6 && !pts.some(q => dist(q.p, pa) < 1e-6)) pts.push({ p: pa, L2: len(ea.pts), L3: len(eb.pts), ea: ea.side, eb: eb.side });
     }
     if (!pts.length) continue;
-    pts.forEach(q => { q.t = intergreen(q.L2, q.L3, project.params); });
+    pts.forEach(q => { q.t = intergreenPair(q.L2, q.L3, a.kind, b.kind, project.params); });
     const crit = pts.reduce((m, q) => (q.t > m.t ? q : m));
     cells[`${a.id}|${b.id}`] = { t: crit.t, crit, pts };
   }

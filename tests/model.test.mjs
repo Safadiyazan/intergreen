@@ -115,3 +115,19 @@ test('workbook XML includes 3 sheets and escapes formula injection', () => {
   assert.equal(show(2.1, 5), 5);
   assert.ok(toCsv(s, 5).includes(',5'));
 });
+test('pedestrian crossings conflict with vehicles but not with each other', () => {
+  const p = validate({
+    arms: [
+      { id: 'v1', label: 'N', stop: [[0, -10], [4, -10]], exit: [[0, 10], [4, 10]] },
+      { id: 'p1', label: 'P1', kind: 'ped', stop: [[-5, 6], [8, 6]], exit: null },
+      { id: 'p2', label: 'P2', kind: 'ped', stop: [[-5, 6], [8, 6]], exit: null },
+    ],
+    params: { ...DEFAULTS, vp: 1.2 },
+  });
+  const s = solve(p);
+  assert.equal(s.mvs.length, 3);
+  assert.ok(s.cells['v1|p1']);
+  assert.ok(s.cells['p1|v1']);
+  assert.equal(s.cells['p1|p2'], undefined);
+  assert.equal(p.arms[1].kind, 'ped');
+});

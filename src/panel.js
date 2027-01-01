@@ -17,8 +17,12 @@ export function renderArms(root) {
     ...P.arms.map(a => h('div', { class: 'arm' + (a.id === state.ui.active ? ' active' : ''), onclick: () => { state.ui.active = a.id; emit(false); } },
       h('span', { class: 'sw', style: `background:${colorOf(a)}` }),
       h('input', { value: a.label, 'aria-label': 'Movement label', maxlength: 8, onclick: e => e.stopPropagation(), onchange: e => { a.label = e.target.value.trim().slice(0, 8) || a.id; emit(); } }),
-      h('button', { class: 'chip' + (a.stop ? ' ok' : ''), title: 'Click to draw stop line', onclick: e => { e.stopPropagation(); state.ui.active = a.id; state.ui.tool = 'stop'; emit(false); } }, 'Stop'),
-      h('button', { class: 'chip' + (a.exit ? ' ok' : ''), title: 'Click to draw exit line', onclick: e => { e.stopPropagation(); state.ui.active = a.id; state.ui.tool = 'exit'; emit(false); } }, 'Exit'),
+      a.kind === 'ped'
+        ? h('button', { class: 'chip' + (a.stop ? ' ok' : ''), title: 'Click to draw pedestrian crossing', onclick: e => { e.stopPropagation(); state.ui.active = a.id; state.ui.tool = 'stop'; emit(false); } }, 'Cross')
+        : [
+            h('button', { class: 'chip' + (a.stop ? ' ok' : ''), title: 'Click to draw stop line', onclick: e => { e.stopPropagation(); state.ui.active = a.id; state.ui.tool = 'stop'; emit(false); } }, 'Stop'),
+            h('button', { class: 'chip' + (a.exit ? ' ok' : ''), title: 'Click to draw exit line', onclick: e => { e.stopPropagation(); state.ui.active = a.id; state.ui.tool = 'exit'; emit(false); } }, 'Exit'),
+          ],
       h('button', { class: 'icon', title: 'Delete movement', 'aria-label': `Delete movement ${a.label}`, onclick: e => {
         e.stopPropagation();
         P.arms = P.arms.filter(x => x !== a);
@@ -27,7 +31,9 @@ export function renderArms(root) {
         if (state.ui.active === a.id) state.ui.active = P.arms[0]?.id ?? null;
         state.ui.cell = null; emit();
       } }, '×'))),
-    h('button', { class: 'ghost', onclick: () => addArm() }, '+ Add movement'));
+    h('div', { class: 'row' },
+      h('button', { class: 'ghost', onclick: () => addArm() }, '+ Add movement'),
+      h('button', { class: 'ghost', onclick: () => addPed() }, '+ Pedestrian')));
 }
 
 export function addArm() {
@@ -38,10 +44,18 @@ export function addArm() {
   return a;
 }
 
+export function addPed() {
+  const P = state.project;
+  let i = 1; while (P.arms.some(a => a.label === `P${i}`)) i++;
+  const a = { id: nextArmId(), label: `P${i}`, kind: 'ped', stop: null, exit: null };
+  P.arms.push(a); state.ui.active = a.id; state.ui.tool = 'stop'; emit();
+  return a;
+}
+
 export function renderParams(root) {
-  const P = state.project, f = (k, label, unit) => h('label', {}, h('span', {}, label),
-    h('span', { class: 'num' }, h('input', { type: 'number', value: P.params[k], step: 1, min: k === 'minIg' ? -2 : 0, oninput: e => { P.params[k] = Number(e.target.value); emit(); } }), h('em', {}, unit)));
-  root.replaceChildren(f('vcf', 'Clearing, fast', 'km/h'), f('vcs', 'Clearing, slow', 'km/h'), f('ve', 'Entering', 'km/h'), f('vl', 'Vehicle length', 'm'), f('minIg', 'Min intergreen', 's'),
+  const P = state.project, f = (k, label, unit, step = 1, min = 0) => h('label', {}, h('span', {}, label),
+    h('span', { class: 'num' }, h('input', { type: 'number', value: P.params[k], step, min, oninput: e => { P.params[k] = Number(e.target.value); emit(); } }), h('em', {}, unit)));
+  root.replaceChildren(f('vcf', 'Clearing, fast', 'km/h'), f('vcs', 'Clearing, slow', 'km/h'), f('ve', 'Entering', 'km/h'), f('vl', 'Vehicle length', 'm'), f('vp', 'Pedestrian speed', 'm/s', 0.1, 0.5), f('minIg', 'Min intergreen', 's', 1, -2),
     h('label', {}, h('span', {}, 'Curve tightness'), h('input', { type: 'range', min: 0.2, max: 0.8, step: 0.05, value: P.tightness, oninput: e => { P.tightness = Number(e.target.value); emit(); } })));
 }
 

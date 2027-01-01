@@ -34,7 +34,8 @@ export function validate(j) {
     if (ids.has(id)) throw new Error('Duplicate approach id.');
     ids.add(id);
     const turns = Array.isArray(a.turns) ? [...new Set(a.turns.filter(t => t === 'L' || t === 'T' || t === 'R'))] : undefined;
-    return { id, label: String(a.label ?? id).slice(0, 8), stop: a.stop ?? null, exit: a.exit ?? null, ...(turns ? { turns } : {}) };
+    const kind = a.kind === 'ped' ? 'ped' : undefined;
+    return { id, label: String(a.label ?? id).slice(0, 8), ...(kind ? { kind } : {}), stop: a.stop ?? null, exit: a.exit ?? null, ...(turns ? { turns } : {}) };
   });
   const p = { ...DEFAULTS, ...(j.params || {}) };
   for (const k in DEFAULTS) { const v = Number(p[k]); p[k] = Number.isFinite(v) ? v : DEFAULTS[k]; }

@@ -59,8 +59,11 @@ export class View {
     } else if (sol) { ctx.globalAlpha = 0.5; for (const c of Object.values(sol.cells)) for (const q of c.pts) this.dot(q.p, 1.8, '#5f6368'); ctx.globalAlpha = 1; }
     for (const a of state.project.arms) {
       const col = colorOf(a), act = a.id === state.ui.active;
-      if (a.stop) this.seg(a.stop, col, act ? 5 : 4, a.label);
-      if (a.exit) this.seg(a.exit, col, act ? 3 : 2, `${a.label}′`, [6, 4]);
+      if (a.kind === 'ped') { if (a.stop) this.seg(a.stop, col, act ? 5 : 4, a.label, [4, 5]); }
+      else {
+        if (a.stop) this.seg(a.stop, col, act ? 5 : 4, a.label);
+        if (a.exit) this.seg(a.exit, col, act ? 3 : 2, `${a.label}′`, [6, 4]);
+      }
     }
     if (this.draft) {
       const arm = state.project.arms.find(a => a.id === state.ui.active);

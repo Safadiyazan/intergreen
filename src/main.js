@@ -73,7 +73,7 @@ function activeArm() { return state.project.arms.find(a => a.id === state.ui.act
 function commitLine(p, q) {
   const arm = activeArm(), kind = state.ui.tool;
   arm[kind] = [p, q];
-  state.ui.tool = (kind === 'stop' && !arm.exit) ? 'exit' : 'select';
+  state.ui.tool = (kind === 'stop' && arm.kind !== 'ped' && !arm.exit) ? 'exit' : 'select';
   emit();
 }
 
