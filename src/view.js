@@ -9,7 +9,7 @@ export const colorOf = arm => PALETTE[Math.max(0, state.project.arms.indexOf(arm
 export class View {
   constructor(canvas) {
     this.cv = canvas; this.ctx = canvas.getContext('2d'); this.v = { cx: 0, cy: 0, s: 1 }; this.cadPath = null;
-    this.hover = null; this.draft = null; this.sol = null;
+    this.hover = null; this.draft = null; this.sol = null; this.anim = null; this.raf = 0;
     new ResizeObserver(() => this.resize()).observe(canvas);
   }
   resize() { const r = this.cv.getBoundingClientRect(), d = devicePixelRatio || 1; this.cv.width = r.width * d; this.cv.height = r.height * d; this.dpr = d; this.draw(); }
@@ -59,6 +59,7 @@ export class View {
     if (cell) {
       for (const q of cell.pts) this.dot(q.p, q === cell.crit ? 7 : 3.5, q === cell.crit ? '#202124' : '#5f6368', q === cell.crit);
       for (const [id, col] of [[ci, '#ea4335'], [ei, '#1a73e8']]) { const m = sol.mvs.find(x => x.id === id); if (m) handles(m).forEach(p => this.handle(p, col)); }
+      if (this.anim) this.drawAnim();
     } else if (sol) { ctx.globalAlpha = 0.5; for (const c of Object.values(sol.cells)) for (const q of c.pts) this.dot(q.p, 1.8, '#5f6368'); ctx.globalAlpha = 1; }
     for (const a of state.project.arms) {
       const col = colorOf(a), act = a.id === state.ui.active;
@@ -118,5 +119,55 @@ export class View {
     else if (kind === 'int') { c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); }
     else c.arc(x, y, 2, 0, 7);
     c.stroke();
+  }
+  startReplay(key, cell, sol, params) {
+    this.stopReplay();
+    const [ci, ei] = key.split('|');
+    const ca = sol.mvs.find(m => m.id === ci), eb = sol.mvs.find(m => m.id === ei);
+    const ea = ca?.edges.find(e => e.side === cell.crit.ea), ebe = eb?.edges.find(e => e.side === cell.crit.eb);
+    if (!ea || !ebe) return;
+    const minIg = params.minIg ?? 4, ig = Math.max(minIg, Math.ceil(cell.t - 1e-9));
+    const vc = (ca.kind === 'ped' ? (params.vp ?? 1.2) : (params.vcf / 3.6)) || 10;
+    const ve = (eb.kind === 'ped' ? (params.vp ?? 1.2) : (params.ve / 3.6)) || 10;
+    const lenC = this.polyLen(ea.pts), lenE = this.polyLen(ebe.pts), vl = ca.kind === 'ped' ? 0.6 : (params.vl || 6);
+    const dur = Math.max((lenC + vl) / vc, ig + lenE / ve, 2);
+    this.anim = { t: 0, dur, t0: performance.now(), ig, vc, ve, vl, ea: ea.pts, eb: ebe.pts, lenC, lenE, pedC: ca.kind === 'ped', pedE: eb.kind === 'ped' };
+    const tick = now => {
+      if (!this.anim) return;
+      this.anim.t = (now - this.anim.t0) / 1000;
+      this.draw();
+      if (this.anim.t < this.anim.dur) this.raf = requestAnimationFrame(tick);
+      else this.stopReplay();
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  stopReplay() { if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; this.anim = null; this.draw(); }
+  drawAnim() {
+    const a = this.anim, sC = a.t * a.vc, sE = Math.max(0, a.t - a.ig) * a.ve;
+    this.vehicle(a.ea, sC, a.pedC ? 0.8 : a.vl, '#ea4335', a.pedC);
+    if (a.t >= a.ig) this.vehicle(a.eb, sE, a.pedE ? 0.8 : a.vl, '#1a73e8', a.pedE);
+  }
+  polyLen(P) { let l = 0; for (let i = 1; i < P.length; i++) l += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return l; }
+  sampleAt(P, s) {
+    let acc = 0;
+    for (let i = 1; i < P.length; i++) {
+      const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+      if (acc + d >= s || i === P.length - 1) {
+        const u = d ? Math.max(0, Math.min(1, (s - acc) / d)) : 0;
+        const p = [P[i - 1][0] + u * (P[i][0] - P[i - 1][0]), P[i - 1][1] + u * (P[i][1] - P[i - 1][1])];
+        return { p, ang: Math.atan2(-(P[i][1] - P[i - 1][1]), P[i][0] - P[i - 1][0]) };
+      }
+      acc += d;
+    }
+    return { p: P[0], ang: 0 };
+  }
+  vehicle(P, dist, length, color, isPed) {
+    const { p, ang } = this.sampleAt(P, dist), [x, y] = this.toScreen(p), c = this.ctx;
+    if (isPed) { this.dot(p, 5, color, true); return; }
+    const w = Math.max(10, length * this.v.s), h = Math.max(5, 2.0 * this.v.s);
+    c.save(); c.translate(x, y); c.rotate(ang);
+    c.fillStyle = color; c.strokeStyle = '#fff'; c.lineWidth = 1.5;
+    c.beginPath(); c.roundRect(-w, -h / 2, w, h, 3); c.fill(); c.stroke();
+    c.restore();
   }
 }

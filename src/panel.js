@@ -55,9 +55,16 @@ export function addPed() {
 export function renderParams(root) {
   const P = state.project, f = (k, label, unit, step = 1, min = 0) => h('label', {}, h('span', {}, label),
     h('span', { class: 'num' }, h('input', { type: 'number', value: P.params[k], step, min, oninput: e => { P.params[k] = Number(e.target.value); emit(); } }), h('em', {}, unit)));
-  root.replaceChildren(f('vcf', 'Clearing, fast', 'km/h'), f('vcs', 'Clearing, slow', 'km/h'), f('ve', 'Entering', 'km/h'), f('vl', 'Vehicle length', 'm'), f('vp', 'Pedestrian speed', 'm/s', 0.1, 0.5), f('minIg', 'Min intergreen', 's', 1, -2),
+  const presets = [['Car', 6], ['Bus', 12], ['Truck', 16.5]].map(([name, val]) =>
+    h('button', { class: 'chip' + (Number(P.params.vl) === val ? ' ok' : ''), title: `Set vehicle length to ${val} m`, onclick: () => { P.params.vl = val; emit(); renderParams(root); } }, name));
+  root.replaceChildren(f('vcf', 'Clearing, fast', 'km/h'), f('vcs', 'Clearing, slow', 'km/h'), f('ve', 'Entering', 'km/h'), f('vl', 'Vehicle length', 'm'),
+    h('div', { class: 'row', style: 'justify-content:flex-end;margin:2px 0 4px' }, ...presets),
+    f('vp', 'Pedestrian speed', 'm/s', 0.1, 0.5), f('minIg', 'Min intergreen', 's', 1, -2),
     h('label', {}, h('span', {}, 'Curve tightness'), h('input', { type: 'range', min: 0.2, max: 0.8, step: 0.05, value: P.tightness, oninput: e => { P.tightness = Number(e.target.value); emit(); } })));
 }
+
+let replayFn = () => {};
+export const setReplayHandler = fn => { replayFn = fn; };
 
 export function renderOutput(root, sol) {
   const P = state.project, err = validateParams(P.params), minIg = P.params.minIg ?? -2;
@@ -85,6 +92,7 @@ export function renderOutput(root, sol) {
         h('dt', {}, 'Conflict points'), h('dd', {}, String(c.pts.length)), h('dt', {}, 'Edges'), h('dd', {}, h('span', { class: 'clr' }, c.crit.ea), ' × ', h('span', { class: 'ent' }, c.crit.eb))),
       h('p', { class: 'hint' }, 'Drag the square handles on the canvas to adjust either path.'),
       h('div', { class: 'row' },
+        h('button', { class: 'ghost', title: 'Animate clearing and entering movement along the paths', onclick: () => replayFn(state.ui.cell, c, sol) }, '▶ Play replay'),
         h('button', { class: 'ghost', disabled: !hasAdj, onclick: () => { delete P.adjust[ca.id]; delete P.adjust[eb.id]; emit(); } }, 'Reset paths'))));
   }
   root.replaceChildren(...kids);

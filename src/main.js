@@ -5,11 +5,12 @@ import { validateParams, DEFAULTS } from './intergreen.js';
 import { parseDxfLite } from './dxf-lite.js';
 import { buildIndex, snap } from './snap.js';
 import { View } from './view.js';
-import { renderArms, renderParams, renderOutput, addArm } from './panel.js';
+import { renderArms, renderParams, renderOutput, addArm, setReplayHandler } from './panel.js';
 import { sub, add } from './geometry.js';
 
 const $ = s => document.querySelector(s);
 const view = new View($('#canvas'));
+setReplayHandler((key, cell, s) => view.startReplay(key, cell, s, state.project.params));
 let index = buildIndex([]), sol = null;
 const SAMPLE = 'samples/sample.project.json';
 
@@ -17,6 +18,7 @@ const SAMPLE = 'samples/sample.project.json';
 onChange(() => {
   sol = validateParams(state.project.params) ? { centre: [0, 0], mvs: [], cells: {} } : solve(state.project);
   view.sol = sol;
+  if (!state.ui.cell) view.stopReplay();
   $('#title').textContent = state.project.name;
   renderArms($('#arms')); renderOutput($('#output'), sol); view.draw();
   document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === state.ui.tool));
