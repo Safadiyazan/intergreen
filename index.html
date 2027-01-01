@@ -17,24 +17,26 @@
     <span id="title" class="title">Loading…</span>
     <nav class="actions" aria-label="Project and export">
       <details class="menu">
-        <summary class="link">File ▾</summary>
+        <summary class="link">File <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
         <div class="drop" role="menu">
-          <button id="sample" role="menuitem" title="Load built-in example junction">Load sample junction</button>
+          <div class="drop-hdr">Project</div>
+          <button id="sample" role="menuitem" title="Load built-in example junction">Load sample</button>
           <button id="blank" role="menuitem" title="Start on an empty metric grid">New blank grid</button>
           <div class="drop-sep" role="separator"></div>
-          <label role="menuitem" title="Open a saved .intergreen.json project">Open project (.json)<input id="fileProj" type="file" accept=".json" hidden></label>
-          <button id="save" role="menuitem" title="Save project & calculated matrix as JSON">Save project (.json)</button>
+          <label role="menuitem" title="Open a saved .intergreen.json project"><span>Open project</span><kbd>.json</kbd><input id="fileProj" type="file" accept=".json" hidden></label>
+          <button id="save" role="menuitem" title="Save project & calculated matrix as JSON"><span>Save project</span><kbd>.json</kbd></button>
         </div>
       </details>
       <label class="link outline" title="Import a local DWG or DXF drawing">Import CAD<input id="fileCad" type="file" accept=".dwg,.dxf" hidden></label>
       <details class="menu">
-        <summary class="primary">Export ▾</summary>
+        <summary class="primary">Export <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
         <div class="drop drop-r" role="menu">
-          <button id="csv" role="menuitem" title="Download intergreen matrix as CSV">Matrix (.csv)</button>
-          <button id="xls" role="menuitem" title="Download Matrix, Pairs & Distances, and Parameters">Workbook (.xls)</button>
-          <button id="png" role="menuitem" title="Download labelled junction diagram as PNG">Diagram (.png)</button>
+          <div class="drop-hdr">Deliverables</div>
+          <button id="csv" role="menuitem" title="Download intergreen matrix as CSV"><span>Intergreen matrix</span><kbd>.csv</kbd></button>
+          <button id="xls" role="menuitem" title="Download Matrix, Pairs & Distances, and Parameters"><span>Full workbook</span><kbd>.xls</kbd></button>
+          <button id="png" role="menuitem" title="Download labelled junction diagram as PNG"><span>Junction diagram</span><kbd>.png</kbd></button>
           <div class="drop-sep" role="separator"></div>
-          <button id="pdf" role="menuitem" title="Open print-ready manager report (Save as PDF)">Report (.pdf)</button>
+          <button id="pdf" role="menuitem" title="Open print-ready manager report (Save as PDF)"><span>Summary report</span><kbd>.pdf</kbd></button>
         </div>
       </details>
     </nav>

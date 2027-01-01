@@ -28,15 +28,20 @@ canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: 
 .link { background: none; border: 0; color: var(--bar-fg); padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; list-style: none; }
 .link:hover, .link:focus-within { background: #262c36; }
 .outline { border: 1px solid #3a404a; background: #20242b; }
-.primary { background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: 5px 14px; font-size: 12px; font-weight: 500; cursor: pointer; list-style: none; }
+.primary { background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: 5px 12px 5px 14px; font-size: 12px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; list-style: none; }
 .primary:hover { background: #1765cc; }
+.chev { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .8; transition: transform .15s; }
+.menu[open] > summary .chev { transform: rotate(180deg); }
+.menu[open] > summary.link { background: #262c36; }
 .menu { position: relative; }
 .menu summary::-webkit-details-marker { display: none; }
-.drop { position: absolute; top: calc(100% + 6px); left: 0; min-width: 196px; padding: 5px; background: #fff; color: var(--fg); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.06); z-index: 40; display: flex; flex-direction: column; gap: 2px; }
+.drop { position: absolute; top: calc(100% + 8px); left: 0; min-width: 224px; padding: 6px; background: #fff; color: var(--fg); border-radius: 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.06); z-index: 40; display: flex; flex-direction: column; gap: 1px; }
 .drop-r { left: auto; right: 0; }
-.drop button, .drop label { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 7px 10px; border-radius: 6px; font-size: 12px; color: var(--fg); cursor: pointer; }
+.drop-hdr { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: #80868b; padding: 4px 10px 6px; }
+.drop button, .drop label { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; text-align: left; background: none; border: 0; padding: 7px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--fg); cursor: pointer; transition: background .1s; }
 .drop button:hover, .drop label:hover { background: #f1f3f4; }
-.drop-sep { height: 1px; background: var(--line); margin: 4px 6px; }
+.drop kbd { font: 500 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #5f6368; background: #f1f3f4; padding: 3px 6px; border-radius: 4px; }
+.drop-sep { height: 1px; background: var(--line); margin: 5px 6px; }
 
 /* floating bottom-center tool dock */
 .rail {

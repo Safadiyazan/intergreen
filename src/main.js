@@ -256,11 +256,19 @@ addEventListener('keydown', e => {
   }
 });
 
-// ---------- close header menus on click outside or item selection ----------
+// ---------- header menus: mutual exclusivity, click outside, and Escape ----------
+document.querySelectorAll('details.menu').forEach(menu => {
+  menu.addEventListener('toggle', () => {
+    if (menu.open) document.querySelectorAll('details.menu[open]').forEach(other => { if (other !== menu) other.removeAttribute('open'); });
+  });
+});
 document.addEventListener('click', e => {
   document.querySelectorAll('details.menu[open]').forEach(d => {
     if (!d.contains(e.target) || e.target.closest('[role="menuitem"]')) d.removeAttribute('open');
   });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('details.menu[open]').forEach(d => d.removeAttribute('open'));
 });
 
 // ---------- start: last session if it was the user's own work, else the sample ----------
