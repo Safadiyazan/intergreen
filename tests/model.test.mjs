@@ -40,37 +40,39 @@ test('orient sorts line ends into left/right of travel', () => {
   assert.deepEqual(o.d, [0, 1]); assert.deepEqual(o.left, [-2, -10]);
 });
 
-// Symmetric cross junction: 4 arms, 7 m stop lines 12 m from centre (drive on the right).
+// Symmetric cross junction: 4 through movements (each arm connects its stop line to the opposite exit line).
 const cross = {
-  arms: [['S', 0], ['E', 90], ['N', 180], ['W', 270]].map(([label, deg], i) => {
-    const r = (deg * Math.PI) / 180, R = ([x, y]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)];
-    return { id: `a${i}`, label, stop: [R([0.5, -12]), R([7, -12])], exit: [R([-7, -12]), R([-0.5, -12])] };
-  }),
+  arms: [
+    { id: 'a0', label: 'S', stop: [[0.5, -12], [7, -12]], exit: [[0.5, 12], [7, 12]] },
+    { id: 'a1', label: 'E', stop: [[12, 0.5], [12, 7]], exit: [[-12, 0.5], [-12, 7]] },
+    { id: 'a2', label: 'N', stop: [[-7, 12], [-0.5, 12]], exit: [[-7, -12], [-0.5, -12]] },
+    { id: 'a3', label: 'W', stop: [[-12, -7], [-12, -0.5]], exit: [[12, -7], [12, -0.5]] },
+  ],
   params: DEFAULTS, tightness: 0.5, adjust: {}, off: [],
 };
-test('4-arm junction: 12 movements, symmetric matrix values, no same-approach conflicts', () => {
+test('4-arm junction: 4 through movements, symmetric matrix values, no self-conflicts', () => {
   const s = solve(cross);
-  assert.equal(s.mvs.length, 12);
-  for (const k of Object.keys(s.cells)) { const [a, b] = k.split('|'); assert.notEqual(a.split('>')[0], b.split('>')[0]); }
+  assert.equal(s.mvs.length, 4);
+  for (const k of Object.keys(s.cells)) { const [a, b] = k.split('|'); assert.notEqual(a, b); }
   const t = (a, b) => s.cells[`${a}|${b}`]?.t;
-  // S→N vs E→W must equal (by rotation) E→W vs N→S
-  assert.ok(Math.abs(t('a0>a2', 'a1>a3') - t('a1>a3', 'a2>a0')) < 1e-6);
-  // through movements from perpendicular arms always conflict
-  assert.ok(t('a0>a2', 'a1>a3') > 0);
-  // right turn S→E and through W→E merge at the same exit
-  assert.ok(s.cells['a0>a1|a3>a1']);
+  // S vs E must equal (by rotation) E vs N
+  assert.ok(Math.abs(t('a0', 'a1') - t('a1', 'a2')) < 1e-6);
+  // perpendicular movements conflict; opposing movements (S vs N) do not
+  assert.ok(t('a0', 'a1') > 0);
+  assert.equal(t('a0', 'a2'), undefined);
 });
 test('removing a movement removes its row and column; CSV shape', () => {
-  const s = solve({ ...cross, off: ['a0>a2'] });
-  assert.equal(s.mvs.length, 11);
+  const s = solve({ ...cross, off: ['a0'] });
+  assert.equal(s.mvs.length, 3);
   const rows = toCsv(s).trim().split('\r\n');
-  assert.equal(rows.length, 12); assert.equal(rows[0].split(',').length, 12);
+  assert.equal(rows.length, 4); assert.equal(rows[0].split(',').length, 4);
   assert.equal(show(3.0000000001), 3); assert.equal(show(3.01), 4);
 });
 test('bundled sample loads and produces a matrix', () => {
   const p = validate(JSON.parse(fs.readFileSync(new URL('../samples/sample.project.json', import.meta.url))));
   const s = solve(p);
   assert.equal(s.mvs.length, 4);
+  assert.equal(s.cells['a2|a1'], undefined); // E1 and W do not conflict
   assert.ok(Object.values(s.cells).every(c => c.crit.L2 > 0.5 && c.crit.L3 > 0.5 && Number.isFinite(c.t)));
   const cad = parseDxfLite(fs.readFileSync(new URL(`../${p.cad}`, import.meta.url), 'utf8'));
   assert.ok(cad.items.length > 300);

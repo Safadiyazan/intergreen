@@ -61,10 +61,10 @@ export function solve(project) {
       ? project.movements.map(m => [stops.find(s => s.id === m.from), exits.find(e => e.id === m.to), m.id, m.label]).filter(p => p[0] && p[1])
       : stops.flatMap(s => exits.filter(e => e.id !== s.id && e.arm !== s.arm).map(e => [s, e]));
   } else {
-    const arms = (project.arms || []).filter(a => a.stop || a.exit);
-    stops = arms.filter(a => a.stop).map(a => ({ id: a.id, label: a.label, line: a.stop, turns: a.turns }));
-    exits = arms.filter(a => a.exit).map(a => ({ id: a.id, label: a.label, line: a.exit }));
-    pairs = stops.flatMap(s => exits.filter(e => e.id !== s.id).map(e => [s, e]));
+    const list = (project.arms || []).filter(a => a.stop && a.exit);
+    stops = list.map(a => ({ id: a.id, label: a.label, line: a.stop }));
+    exits = list.map(a => ({ id: a.id, label: a.label, line: a.exit }));
+    pairs = list.map((a, i) => [stops[i], exits[i], a.id, a.label]);
   }
   const c = centroid([...stops.map(s => ({ stop: s.line })), ...exits.map(e => ({ exit: e.line }))]);
   const mvs = [];
@@ -73,7 +73,6 @@ export function solve(project) {
     if (off.has(id)) continue;
     const from = { id: s.id, label: s.label, stop: s.line }, to = { id: e.id, label: e.label, exit: e.line };
     const turn = turnType(from, to, c);
-    if (Array.isArray(s.turns) && !s.turns.includes(turn)) continue;
     mvs.push({ id, from: s.id, to: e.id, turn, label: customLabel || `${s.label}→${e.label}`, edges: edges(from, to, c, { tightness: project.tightness, adjust: project.adjust?.[id] }) });
   }
   const cells = {};

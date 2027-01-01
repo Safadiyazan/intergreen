@@ -13,29 +13,14 @@ const h = (tag, attrs = {}, ...kids) => {
 
 export function renderArms(root) {
   const P = state.project;
-  const turnBtn = (a, k, sym, title) => {
-    const on = !Array.isArray(a.turns) || a.turns.includes(k);
-    return h('button', {
-      class: 'chip' + (on ? ' ok' : ''), title, 'aria-pressed': on,
-      onclick: e => {
-        e.stopPropagation();
-        const cur = Array.isArray(a.turns) ? [...a.turns] : ['L', 'T', 'R'];
-        a.turns = on ? cur.filter(x => x !== k) : [...cur, k];
-        state.ui.cell = null; emit();
-      }
-    }, sym);
-  };
   root.replaceChildren(
     ...P.arms.map(a => h('div', { class: 'arm' + (a.id === state.ui.active ? ' active' : ''), onclick: () => { state.ui.active = a.id; emit(false); } },
       h('span', { class: 'sw', style: `background:${colorOf(a)}` }),
-      h('input', { value: a.label, 'aria-label': 'Approach label', maxlength: 8, onclick: e => e.stopPropagation(), onchange: e => { a.label = e.target.value.trim().slice(0, 8) || a.id; emit(); } }),
+      h('input', { value: a.label, 'aria-label': 'Movement label', maxlength: 8, onclick: e => e.stopPropagation(), onchange: e => { a.label = e.target.value.trim().slice(0, 8) || a.id; emit(); } }),
       h('button', { class: 'chip' + (a.stop ? ' ok' : ''), title: 'Click to draw stop line', onclick: e => { e.stopPropagation(); state.ui.active = a.id; state.ui.tool = 'stop'; emit(false); } }, 'Stop'),
       h('button', { class: 'chip' + (a.exit ? ' ok' : ''), title: 'Click to draw exit line', onclick: e => { e.stopPropagation(); state.ui.active = a.id; state.ui.tool = 'exit'; emit(false); } }, 'Exit'),
-      turnBtn(a, 'L', '←', 'Allow left turn'),
-      turnBtn(a, 'T', '↑', 'Allow through'),
-      turnBtn(a, 'R', '→', 'Allow right turn'),
-      h('button', { class: 'icon', title: 'Delete approach', 'aria-label': `Delete approach ${a.label}`, onclick: e => { e.stopPropagation(); P.arms = P.arms.filter(x => x !== a); if (state.ui.active === a.id) state.ui.active = P.arms[0]?.id ?? null; state.ui.cell = null; emit(); } }, '×'))),
-    h('button', { class: 'ghost', onclick: () => addArm() }, '+ Add approach'));
+      h('button', { class: 'icon', title: 'Delete movement', 'aria-label': `Delete movement ${a.label}`, onclick: e => { e.stopPropagation(); P.arms = P.arms.filter(x => x !== a); if (state.ui.active === a.id) state.ui.active = P.arms[0]?.id ?? null; state.ui.cell = null; emit(); } }, '×'))),
+    h('button', { class: 'ghost', onclick: () => addArm() }, '+ Add movement'));
 }
 
 export function addArm() {
@@ -81,20 +66,5 @@ export function renderOutput(root, sol) {
       h('div', { class: 'row' },
         h('button', { class: 'ghost', disabled: !hasAdj, onclick: () => { delete P.adjust[ca.id]; delete P.adjust[eb.id]; emit(); } }, 'Reset paths'))));
   }
-  const all = allMovements();
-  const active = all.filter(([id]) => !P.off.includes(id));
-  const hiddenCount = all.length - active.length;
-  kids.push(h('details', { class: 'mvlist', open: true }, h('summary', {}, `Movements (${active.length})`),
-    hiddenCount > 0 && h('div', { class: 'row' },
-      h('button', { class: 'ghost', onclick: () => { P.off = []; state.ui.cell = null; emit(); } }, `Restore ${hiddenCount} removed`)),
-    ...active.map(([id, label]) => h('div', { class: 'check' },
-      h('span', {}, label),
-      h('button', { class: 'icon', title: `Remove ${label}`, 'aria-label': `Remove movement ${label}`, onclick: () => { P.off = [...P.off, id]; state.ui.cell = null; emit(); } }, '×')))));
   root.replaceChildren(...kids);
-}
-
-function allMovements() {
-  const A = state.project.arms, out = [];
-  for (const f of A) for (const t of A) if (f !== t && f.stop && t.exit) out.push([`${f.id}>${t.id}`, `${f.label}→${t.label}`]);
-  return out;
 }
