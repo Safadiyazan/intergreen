@@ -200,8 +200,14 @@ export class View {
   vehicle(P, dist, length, color, isPed) {
     const { p, ang } = this.sampleAt(P, dist), [x, y] = this.toScreen(p), c = this.ctx;
     if (isPed) {
-      c.beginPath(); c.arc(x, y, 9, 0, 7); c.fillStyle = color + '33'; c.fill();
-      this.dot(p, 5.5, color, true);
+      const a = this.toScreen(P[0]);
+      c.save(); c.strokeStyle = color; c.lineWidth = 3; c.globalAlpha = 0.45;
+      c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(x, y); c.stroke(); c.restore();
+      c.beginPath(); c.arc(x, y, 12, 0, 7); c.fillStyle = color + '33'; c.fill();
+      c.beginPath(); c.arc(x, y, 8.5, 0, 7); c.fillStyle = color; c.fill(); c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke();
+      c.fillStyle = '#fff';
+      c.beginPath(); c.arc(x, y - 2.6, 1.9, 0, 7); c.fill();
+      c.beginPath(); c.roundRect(x - 2.4, y - 0.2, 4.8, 4.8, 2); c.fill();
       return;
     }
     const w = Math.max(10, length * this.v.s), h = Math.max(5, 2.0 * this.v.s);
