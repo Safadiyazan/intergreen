@@ -176,6 +176,69 @@ $('#xls').addEventListener('click', () => {
   download(`${safe(state.project.name)}_intergreen.xls`, toWorkbookXml(sol, state.project), 'application/vnd.ms-excel');
   toast('Workbook downloaded (open in any spreadsheet application).');
 });
+$('#pdf').addEventListener('click', () => {
+  const err = validateParams(state.project.params); if (err) return toast(err, true);
+  if (!sol?.mvs.length) return toast('Nothing to export yet.', true);
+  const p = state.project, minIg = p.params.minIg ?? -2;
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const img = cv.toDataURL('image/png');
+  const pairRows = [];
+  let maxIg = minIg;
+  for (const a of sol.mvs) for (const b of sol.mvs) {
+    const c = sol.cells[`${a.id}|${b.id}`];
+    if (!c) continue;
+    const shown = Math.max(minIg, Math.ceil(c.t - 1e-9));
+    if (shown > maxIg) maxIg = shown;
+    pairRows.push(`<tr><td>${esc(a.label)}</td><td>${esc(b.label)}</td><td>${c.crit.L2.toFixed(2)}</td><td>${c.crit.L3.toFixed(2)}</td><td>${esc(c.crit.ea)} × ${esc(c.crit.eb)}</td><td>${c.pts.length}</td><td>${c.t.toFixed(2)}</td><td><b>${shown}</b></td></tr>`);
+  }
+  const matHead = '<tr><th>C \\ E</th>' + sol.mvs.map(m => `<th>${esc(m.label)}</th>`).join('') + '</tr>';
+  const matBody = sol.mvs.map(a => `<tr><th>${esc(a.label)}</th>` + sol.mvs.map(b => {
+    const c = sol.cells[`${a.id}|${b.id}`];
+    return c ? `<td>${Math.max(minIg, Math.ceil(c.t - 1e-9))}</td>` : '<td class="empty"></td>';
+  }).join('') + '</tr>').join('');
+  const win = window.open('', '_blank');
+  if (!win) return toast('Pop-up blocked. Allow pop-ups to open the PDF report.', true);
+  win.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(p.name)} — Intergreen Report</title>
+<style>
+  body{font:12px/1.45 system-ui,-apple-system,sans-serif;color:#202124;margin:28px;max-width:960px}
+  h1{font-size:20px;margin:0 0 2px} h2{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:#5f6368;margin:20px 0 8px;border-bottom:1px solid #dadce0;padding-bottom:4px}
+  .meta{color:#5f6368;font-size:11px;margin-bottom:16px}
+  .kpis{display:flex;gap:12px;margin:12px 0 18px}
+  .kpi{flex:1;border:1px solid #dadce0;border-radius:8px;padding:10px 12px}
+  .kpi b{display:block;font-size:18px;font-weight:600}
+  .kpi span{color:#5f6368;font-size:11px}
+  img{width:100%;max-height:360px;object-fit:contain;border:1px solid #dadce0;border-radius:8px;background:#f3f5f8}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:6px}
+  th,td{border:1px solid #dadce0;padding:5px 8px;text-align:center}
+  th{background:#f8f9fa;font-weight:600} td.empty{background:#f3f5f8}
+  .params{width:auto} .params td,.params th{text-align:left;padding:4px 12px}
+  .foot{margin-top:20px;font-size:10px;color:#5f6368}
+  @media print{body{margin:12px} .noprint{display:none} h2{page-break-after:avoid} table,img{page-break-inside:avoid}}
+</style></head><body>
+  <button class="noprint" onclick="print()" style="float:right;padding:6px 14px;border-radius:999px;border:0;background:#1a73e8;color:#fff;cursor:pointer">Print / Save as PDF</button>
+  <h1>${esc(p.name)}</h1>
+  <div class="meta">Intergreen Calculation Report · Generated ${new Date().toISOString().slice(0, 10)} · Local client-side calculation</div>
+  <div class="kpis">
+    <div class="kpi"><b>${sol.mvs.length}</b><span>Active movements</span></div>
+    <div class="kpi"><b>${pairRows.length}</b><span>Conflicting pairs</span></div>
+    <div class="kpi"><b>${pairRows.length ? maxIg + ' s' : '—'}</b><span>Max intergreen</span></div>
+    <div class="kpi"><b>${minIg} s</b><span>Minimum floor</span></div>
+  </div>
+  <h2>Junction diagram</h2>
+  <img src="${img}" alt="Junction diagram">
+  <h2>Design parameters</h2>
+  <table class="params"><tr><th>Clearing fast</th><td>${p.params.vcf} km/h</td><th>Clearing slow</th><td>${p.params.vcs} km/h</td></tr>
+  <tr><th>Entering speed</th><td>${p.params.ve} km/h</td><th>Vehicle length</th><td>${p.params.vl} m</td></tr>
+  <tr><th>Min intergreen</th><td>${minIg} s</td><th>Curve tightness</th><td>${p.tightness}</td></tr></table>
+  <h2>Intergreen matrix [s] — rows clear, columns enter</h2>
+  <table>${matHead}${matBody}</table>
+  <h2>Conflicting pairs &amp; distances</h2>
+  <table><tr><th>Clearing</th><th>Entering</th><th>L2 [m]</th><th>L3 [m]</th><th>Edges</th><th>Conflicts</th><th>Raw t [s]</th><th>IG [s]</th></tr>${pairRows.join('') || '<tr><td colspan="8">No conflicting pairs</td></tr>'}</table>
+  <p class="foot">Results support, and do not replace, qualified traffic engineering judgement.</p>
+</body></html>`);
+  win.document.close();
+  setTimeout(() => win.print(), 250);
+});
 $('#csv').addEventListener('click', () => {
   const err = validateParams(state.project.params); if (err) return toast(err, true);
   if (!sol?.mvs.length) return toast('Nothing to export yet.', true);
