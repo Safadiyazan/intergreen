@@ -174,8 +174,8 @@ export class View {
     const a = this.anim, sC = a.t * a.vc, sE = Math.max(0, a.t - a.ig) * a.ve;
     this.signalLight(a.stopC, a.t < 1 ? '#fbbc04' : '#ea4335');
     this.signalLight(a.stopE, a.t < a.ig ? '#ea4335' : '#34a853');
-    this.vehicle(a.ea, sC, a.pedC ? 0.8 : a.vl, '#ea4335', a.pedC);
-    if (a.t >= a.ig) this.vehicle(a.eb, sE, a.pedE ? 0.8 : a.vl, '#1a73e8', a.pedE);
+    if (sC <= a.lenC) this.vehicle(a.ea, sC, a.pedC ? 0.8 : a.vl, '#ea4335', a.pedC);
+    if (a.t >= a.ig && sE <= a.lenE) this.vehicle(a.eb, sE, a.pedE ? 0.8 : a.vl, '#1a73e8', a.pedE);
     const c = this.ctx, w = this.cv.width / this.dpr, phase = a.t < a.ig ? 'Clearing' : 'Entering';
     const txt = `t = ${a.t.toFixed(1)} s · IG = ${a.ig} s · ${phase}`;
     c.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
