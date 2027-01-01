@@ -51,7 +51,10 @@ export class View {
       if (cell && !focus) continue;
       const arm = state.project.arms.find(a => a.id === m.from);
       const isAct = !cell && m.id === state.ui.active;
-      for (const e of m.edges) this.poly(e.pts, focus || (isAct ? colorOf(arm) : colorOf(arm) + '66'), focus ? 2.5 : isAct ? 2.25 : 1.25);
+      for (const e of m.edges) {
+        this.poly(e.pts, focus || (isAct ? colorOf(arm) : colorOf(arm) + '66'), focus ? 2.5 : isAct ? 2.25 : 1.25);
+        if (focus) this.arrow(e.pts, focus);
+      }
     }
     if (cell) {
       for (const q of cell.pts) this.dot(q.p, q === cell.crit ? 7 : 3.5, q === cell.crit ? '#202124' : '#5f6368', q === cell.crit);
@@ -86,6 +89,16 @@ export class View {
     ctx.stroke();
   }
   poly(P, color, width) { const c = this.ctx; c.beginPath(); P.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](...this.toScreen(p))); c.strokeStyle = color; c.lineWidth = width; c.stroke(); }
+  arrow(P, color, f = 0.62) {
+    if (P.length < 2) return;
+    const i = Math.min(P.length - 1, Math.max(1, Math.round((P.length - 1) * f)));
+    const a = this.toScreen(P[i - 1]), b = this.toScreen(P[i]), ang = Math.atan2(b[1] - a[1], b[0] - a[0]), r = 8;
+    const c = this.ctx; c.fillStyle = color; c.beginPath();
+    c.moveTo(b[0], b[1]);
+    c.lineTo(b[0] - r * Math.cos(ang - 0.45), b[1] - r * Math.sin(ang - 0.45));
+    c.lineTo(b[0] - r * Math.cos(ang + 0.45), b[1] - r * Math.sin(ang + 0.45));
+    c.closePath(); c.fill();
+  }
   seg(l, color, width, label, dash) {
     const c = this.ctx; c.setLineDash(dash || []); c.lineCap = 'round'; this.poly(l, color, width); c.setLineDash([]);
     if (label) {
