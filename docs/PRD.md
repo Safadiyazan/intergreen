@@ -2,65 +2,60 @@
 
 | | |
 |---|---|
-| **Status** | Approved for v1 |
+| **Status** | Shipped (v1) |
 | **Author** | Yazan Safadi |
-| **Last updated** | 2026-12-23 |
+| **Last updated** | 2027-01-01 |
 | **Related** | [Design doc](DESIGN.md) · [UX spec](UX.md) · [Test plan](TEST_PLAN.md) · [Launch review](LAUNCH.md) |
 
-## 1. Problem
-Traffic engineers have to produce an **intergreen matrix** for every signalised junction. Today that means measuring
-clearing and entering distances to each conflict point by hand in CAD, then putting them into a spreadsheet. The author's
-earlier tool (AutoIG, an AutoCAD VBA add-in) automated part of this, but it needed AutoCAD, a licence, an installer and a
-"turning-radius block" placed by hand for every movement.
+## 1. Summary & problem
+Traffic engineers must produce an **intergreen matrix** for every signalised intersection. Traditionally this requires measuring clearing (`L2`) and entering (`L3`) distances to every conflict point by hand in desktop CAD and transferring them to a spreadsheet. The earlier AutoIG VBA add-in automated part of this workflow, but required desktop CAD software, a licence, an installer, and manual placement of turning-radius blocks per movement.
 
 ## 2. Goal
-A free, open-source, **static, client-side** web page that turns a junction drawing into an intergreen matrix in
-minutes, with no install, no account and no upload to any server.
+Deliver a free, open-source, **static, 100% client-side** web application that turns a junction drawing (`.dwg` / `.dxf`) or metric grid into an auditable intergreen matrix and manager-ready deliverables in minutes — with zero installation, zero sign-in, and zero server uploads.
 
 ### Non-goals (v1)
-- Full signal timing (phases, cycle length, offsets). Intergreen only.
-- Pedestrian or cyclist intergreens (planned for v2).
-- Editing the CAD drawing itself.
-- Server-side storage, sign-in or sharing.
+- Full signal timing plans (phase sequence, cycle length, offsets). Intergreen calculation only.
+- Pedestrian and cyclist intergreen intervals (planned for v2).
+- Modifying or saving CAD drawing entities.
+- Server-side storage, accounts, or real-time collaboration.
 
-## 3. Users
-| Persona | Need |
+## 3. Target users
+| Persona | Primary job-to-be-done |
 |---|---|
-| **Signal design engineer** (primary) | A defensible matrix fast, from the DWG they already have. |
-| **Reviewer / authority engineer** | Checking a submitted matrix: which conflict point governs each cell, and why. |
-| **Student / educator** | Seeing how distances and speeds drive intergreen times. |
+| **Traffic / signal design engineer** | Produce an accurate, defensible intergreen matrix quickly from an existing DWG/DXF plan. |
+| **Reviewing authority / lead engineer** | Audit a submitted matrix by inspecting the exact governing conflict point, `L2`/`L3`, and parameters. |
+| **Transportation student / educator** | Explore how junction geometry and approach speeds affect clearance intervals. |
 
 ## 4. User journey
-1. Opens the page. A **real junction sample** is already labelled and the matrix is visible, so the value is clear in 5 seconds.
-2. Clicks **New → DWG/DXF**. The drawing loads greyed out. Nothing leaves the browser.
-3. For each approach, draws the **stop line** and the **exit line** with snapping (endpoint / midpoint / centre / intersection).
-4. Turning paths appear automatically. Drags a handle if a path looks wrong.
-5. Reviews the **output panel**: clicking a cell shows the two paths and the deciding conflict point with L2, L3 and t.
-6. Removes movements that don't exist (e.g. a banned turn), adjusts speeds, then **exports CSV** and saves the project JSON.
+1. **Land on sample:** the app opens immediately on a real signalised junction (`TR-IGMatrix-D4-gefen-YS-v02.dxf`) with 4 movements (`E1`, `S`, `W`, `E2`) and a live matrix.
+2. **Start a project:** click **Import CAD** to load a local `.dwg` or `.dxf` (greyed out underneath), or choose **File → New blank grid**.
+3. **Define movements (`Stop → Exit`):** add movements, draw each movement's **Stop line** and **Exit line** with object snapping (endpoint, midpoint, centre, intersection). Drawing a Stop line advances to Exit when missing, then returns to **Select / Pan**.
+4. **Inspect & refine:** click any matrix cell to highlight only the clearing (red) and entering (blue) paths, see the deciding conflict point (`L2`, `L3`, critical edges, raw `t`), and drag color-coded handles to refine curves.
+5. **Deliver (`Export ▾`):** export **Intergreen matrix (`.csv`)**, **Full workbook (`.xls`)**, **Junction diagram (`.png`)**, or print-ready **Summary report (`.pdf`)**, and save the workspace via **File → Save project (`.json`)**.
 
 ## 5. Requirements
-| ID | Priority | Requirement |
-|---|---|---|
-| R1 | P0 | Reads DWG and DXF in the browser. No network calls with user data. |
-| R2 | P0 | Opens with a labelled real-world sample. |
-| R3 | P0 | Any number of approaches with editable labels. Stop and exit lines drawn with snapping. |
-| R4 | P0 | Automatic turning paths (left and right edge per movement), editable with handles. |
-| R5 | P0 | All 4 edge-pair crossings are checked per movement pair. Worst case taken, using the AutoIG `CalIG` formula. |
-| R6 | P0 | Output panel: matrix, cell drill-down (L2, L3, t, point), movement on/off. |
-| R7 | P0 | CSV export of the matrix. JSON save and open of the project. |
-| R8 | P1 | Speeds and vehicle length can be changed, with live recalculation. |
-| R9 | P1 | Autosave to localStorage. |
-| R10 | P2 | PDF report, pedestrian intergreens, per-lane movements. |
+| ID | Priority | Requirement | Status |
+|---|---|---|---|
+| R1 | P0 | Reads `.dwg` and `.dxf` locally in the browser; zero user data leaves the device. | Done |
+| R2 | P0 | Opens with a realistic pre-labelled sample junction. | Done |
+| R3 | P0 | Direct `Movement = Stop → Exit` modeling with editable labels and object snapping. | Done |
+| R4 | P0 | Automatic left/right edge turning curves with draggable control handles. | Done |
+| R5 | P0 | Checks all 4 edge-pair crossings (`left/right × left/right`) and takes the worst case via AutoIG `CalIG`. | Done |
+| R6 | P0 | Live output matrix with cell drill-down (`L2`, `L3`, critical edges, raw `t`, conflict count). | Done |
+| R7 | P0 | Deliverables: CSV matrix, multi-tab `.xls` workbook, PNG diagram, print-ready PDF report, JSON save/open. | Done |
+| R8 | P1 | Editable speeds, vehicle length, minimum intergreen floor (default `4 s`), and curve tightness. | Done |
+| R9 | P1 | Automatic session persistence in `localStorage`. | Done |
+| R10 | P2 | Pedestrian / cyclist intergreens and multi-phase lane-group presets. | Future |
 
 ## 6. Success metrics
-- **Time to first matrix** on your own drawing: under 5 min (AutoIG baseline: about 20 min).
-- **Parity**: within ±0.1 s of the `CalIG` formula for the same L2/L3 (unit tested).
-- **Adoption**: GitHub stars and forks, and issues opened by practising engineers.
+- **Time to first matrix** on a real drawing: under 5 minutes (vs. ~20 minutes manual baseline).
+- **Formula parity:** within `±0.01 s` of AutoIG `CalIG` for identical `(L2, L3)` (verified by automated tests).
+- **Zero-instruction usability:** first-time engineers can inspect the sample and trace any cell without documentation.
 
-## 7. Risks
+## 7. Risks & mitigations
 | Risk | Mitigation |
 |---|---|
-| DWG parsing fails on some versions | Clear error message plus a "Save As DXF" hint. LibreDWG is updated through `vendor/`. |
-| Users treat output as certified | A disclaimer in the UI and README: engineering judgement is required. Every cell can be traced. |
-| GPL-3.0 (from LibreDWG) puts off some users | Licence decision made by the owner. Documented in [LAUNCH.md](LAUNCH.md). |
-| Auto paths are unrealistic for odd geometry | Handles for each movement. The deciding point is always shown. |
+| Unsupported DWG revision | Clear error toast advising DWG 2018 or DXF; vendored LibreDWG can be bumped in `vendor/`. |
+| Output treated as certified without review | Engineering judgement disclaimer in UI, PDF report, and README; every cell shows its full trace. |
+| GPL-3.0 copyleft from LibreDWG | Repository licensed under official GPL-3.0 with full notice in [LICENSE](../LICENSE) and [README.md](../README.md). |
+| Auto-generated curve differs from swept path | Per-movement color-coded Bézier handles + global curve tightness slider. |

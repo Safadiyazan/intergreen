@@ -1,35 +1,46 @@
-# UX spec — Intergreen (web)
+# UX Spec — Intergreen (web)
 
-**Direction:** a calm, minimalist CAD interface built around **clarity and precision** — self-evident flow, generous whitespace, a single primary action, dark technical header, light viewport, tabular numerals, and crisp hairlines.
+**Direction:** a calm, full-bleed technical CAD canvas with floating translucent chrome, self-evident workflow hierarchy, and zero tutorial clutter.
 
 ## Core UX principles
-1. **Zero-instruction flow:** The UI should not need a manual. The right panel is numbered **`1 · Approaches & turns`** → **`2 · Design parameters`** → **`3 · Intergreen matrix`** so the journey reads top-to-bottom naturally.
-2. **Safe by default:** The mouse defaults to **Select / Pan**. Drawing only happens when you deliberately click **Stop** or **Exit**, and automatically returns to **Select / Pan** the moment the 2-point line is finished.
-3. **Just-in-time guidance:** A floating mode pill appears centered above the canvas *only* while drawing (e.g. `Drawing Stop line for E1 · click 2 points · Esc to cancel`), keeping the viewport completely clean during review.
-4. **Clear action grouping:** Top-bar file actions (`Sample`, `Blank`, `Import CAD`, `Open`, `Save`) are separated by a subtle divider from export actions (`PNG`, `Workbook`, and the single primary blue CTA `Export CSV`).
-5. **Show the work:** Clicking any matrix cell highlights only the two conflicting movements, marks the deciding conflict point, and exposes `L2`, `L3`, `raw t`, edges, and draggable curve handles.
+1. **Canvas first:** the drawing fills 100% of the viewport edge-to-edge; controls float unobtrusively around the perimeter.
+2. **Zero-instruction hierarchy:** the floating right inspector is numbered **`1 · Movements`** → **`2 · Design parameters`** → **`3 · Intergreen matrix`** so engineers follow the flow naturally.
+3. **Disciplined header (3 controls):**
+   - **`File ▾`** — Load sample, New blank grid, Open project (`.json`), Save project (`.json`).
+   - **`Import CAD`** — single outlined trigger for local `.dwg` / `.dxf` files.
+   - **`Export ▾`** (single primary CTA) — Intergreen matrix (`.csv`), Full workbook (`.xls`), Junction diagram (`.png`), Summary report (`.pdf`).
+4. **Safe, fluid drawing:** mouse defaults to **Select / Pan** (`grab` cursor). Drawing a **Stop line** auto-advances to **Exit line** if missing, then returns to **Select / Pan**. A floating mode pill appears centered at the top *only* while drawing.
+5. **Visual traceability:** dashed exit lines carry outlined labels (`E1′`, `S′`, `W′`, `E2′`). Selecting a movement highlights its paths; clicking any matrix cell isolates the clearing (**red**) and entering (**blue**) paths, marks the governing conflict point, color-codes the drag handles and critical edges, and displays `L2`, `L3`, and raw `t`.
 
-## Layout
+## Workspace layout
 ```
-┌──────────────── top bar (dark #14181e) ────────────────────────────────────────┐
-│ ◆ Intergreen   file name   Sample Blank Import CAD Open Save │ PNG Workbook [Export CSV] │
-├──┬──────────────────────────────────────────────────┬──────────────────────────┤
-│V │      [ floating mode pill while drawing ]        │ 1 · Approaches & turns   │
-│S │          canvas (light #f3f5f8, CAD grey)        │ 2 · Design parameters    │
-│E │                                                  │ 3 · Intergreen matrix    │
-│F │                                                  │       └ cell drill-down  │
-├──┴──────────────── status bar: x,y · snap · hint ───┴──────────────────────────┤
+┌─────────────── floating dark header (42 px) ────────────────────────────────┐
+│ ◆ Intergreen | project title          File ▾   [Import CAD]   (Export ▾)    │
+└─────────────────────────────────────────────────────────────────────────────┘
+                         [ floating draw mode pill ]
+                                                     ┌────────────────────────┐
+                                                     │ 1 · Movements          │
+             full-bleed light viewport (#f3f5f8)     │ 2 · Design parameters  │
+                greyed-out CAD underlay (#b8bec6)    │ 3 · Intergreen matrix  │
+                                                     │     └ cell drill-down  │
+                                                     └────────────────────────┘
+┌───────────────┐       ┌─────────────────────────────┐
+│ x, y m · snap │       │ V  S  E  F  |  □  △  ○  ×   │
+└───────────────┘       └─────────────────────────────┘
 ```
 
-## Visual language
+## Visual tokens
 | Token | Value |
 |---|---|
-| Font | System sans-serif (`system-ui`, `-apple-system`, `Roboto`), 13 px base, tabular numerals in tables |
-| Chrome | `#14181e` bar, `#ffffff` panels, 1 px `#dadce0` dividers, 8 px radius |
-| Accent | `#1a73e8` (selection, primary CTA) |
-| Approach colours | High-contrast palette, cycling: blue, red, amber, green, purple, teal |
-| Clearing / entering | red `#ea4335` / blue `#1a73e8` for the selected cell |
-| CAD underlay | `#b8bec6` lines at 1 px; user work always renders on top |
+| Font | System sans-serif (`system-ui`, `-apple-system`, `Segoe UI`, `Roboto`), 13 px base, tabular numerals in tables, monospace coordinates |
+| Chrome | `#181a1f` dark header, `#fffffffa` translucent floating surfaces with subtle elevation shadow, `10–12 px` radius |
+| Accent | `#1a73e8` primary actions & selection; `#ea4335` clearing path; `#1a73e8` entering path |
+| Movement palette | High-contrast cycle: blue, red, amber, green, purple, teal, orange, magenta |
+| CAD underlay | `#b8bec6` 1 px hairlines; user geometry always renders crisp on top |
 
-## Accessibility
-Every control is a native button or input with an accessible label or tooltip. Keyboard shortcuts (`V` Select, `S` Stop, `E` Exit, `F` Fit, `Esc` Cancel, `Alt` bypass snap) are exposed in tooltips. Colour is never the only cue — approach labels and `← ↑ →` turn symbols are always shown as text.
+## Accessibility & keyboard shortcuts
+- Native buttons, inputs, and `<details>` menus with ARIA roles, `aria-pressed`, `aria-expanded`, and tooltips.
+- Mutual exclusivity on header menus; clicking outside, choosing an item, or pressing `Esc` closes open menus.
+- Scoped `Esc`: cancels an active drawing tool/draft first; a second `Esc` deselects an inspected matrix cell.
+- Shortcuts: `V` Select/Pan, `S` Stop line, `E` Exit line, `F` Fit drawing, `Alt` temporarily bypass object snap, `Enter`/`Space` toggle matrix cell.
+- Responsive: below `760 px`, the inspector becomes a bottom drawer rather than hiding controls.

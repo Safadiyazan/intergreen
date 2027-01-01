@@ -1,5 +1,5 @@
 // Project state, change notifications and autosave.
-import { DEFAULTS } from './intergreen.js';
+import { DEFAULTS, validateParams } from './intergreen.js';
 
 const KEY = 'intergreen.v1';
 const listeners = new Set();
@@ -37,7 +37,8 @@ export function validate(j) {
     return { id, label: String(a.label ?? id).slice(0, 8), stop: a.stop ?? null, exit: a.exit ?? null, ...(turns ? { turns } : {}) };
   });
   const p = { ...DEFAULTS, ...(j.params || {}) };
-  for (const k in DEFAULTS) p[k] = Number(p[k]);
+  for (const k in DEFAULTS) { const v = Number(p[k]); p[k] = Number.isFinite(v) ? v : DEFAULTS[k]; }
+  if (validateParams(p)) Object.assign(p, DEFAULTS);
   const adjust = {};
   for (const [k, v] of Object.entries(j.adjust || {})) {
     if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;

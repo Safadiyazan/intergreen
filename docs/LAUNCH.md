@@ -1,22 +1,24 @@
-# Launch review — Intergreen (v1)
+# Launch Review — Intergreen (v1)
 
-Synthesized under the `/xfn` playbook across **Engineering (`/swe`)**, **Tech Lead (`/tl`)**, **Security (`/sec`)**, **Reliability (`/sre`)**, **QA (`/qa`)**, **UX Design (`/uxd`)**, and **Science (`/sci`)**.
+Cross-functional readiness review across **Product (`/pm`)**, **User Research (`/uxr`)**, **UX Design (`/uxd`)**, **Tech Lead (`/tl`)**, **Software Engineering (`/swe`)**, **Science (`/sci`)**, **Security (`/sec`)**, **Reliability (`/sre`)**, and **Quality (`/qa`)**.
 
-## 1. Review summary & tensions resolved
-| Hat | Finding | Decider Resolution |
+## 1. Key tensions & decisions
+| Function | Tension surfaced | Resolution |
 |---|---|---|
-| **`/sci`** | The original VBA divides speed `S` (in **m/s**) by `80` inside `a = 1.5 - 1.5*(S/80)`, though the comment says `80 km/hr`. | **Keep as-is for v1 parity** with AutoIG, documented explicitly in `src/intergreen.js` and [DESIGN.md](DESIGN.md). Revisit in v2 behind a toggle. |
-| **`/tl` & `/sre`** | Vendoring LibreDWG WebAssembly adds ~8 MB to the repo. Loading it on first paint would stall GitHub Pages. | **Lazy dynamic `import('./cad.js')`** only when the user clicks **New**. The bundled sample uses `dxf-lite.js` (zero WASM on first paint). |
-| **`/sec`** | User-supplied project JSON and DXF/DWG files are untrusted. | Content-Security-Policy in `index.html` (`'unsafe-eval'` + `'wasm-unsafe-eval'` required by LibreDWG Emscripten WASM; `'unsafe-inline'` in `style-src`), `validate()` on project JSON (including `turns` sanitization), `textContent` / DOM builders only (no `innerHTML` with user data), 60 MB file cap, client-side only. |
-| **`/uxd`** | Engineers want a calm, minimalist CAD workspace with clear workflow hierarchy, not a cluttered drafting clone. | Dark `#14181e` top bar with geometric 4-color mark, light `#f3f5f8` canvas with greyed-out CAD underlay, slim left tool rail, collapsible right panel with numbered `1→2→3` flow, live matrix + cell drill-down, clickable `Stop`/`Exit` chips, `← ↑ →` turn toggles, and safe **Select/Pan** default after drawing. |
-| **`/qa`** | Adjacent stop/exit lines that touch can generate false `L2 ≈ 0` / `L3 ≈ 0` conflicts; `orient()` returned `-0`; `state.js` dropped `turns`. | Added `MIN_L = 0.5 m` filter in `src/model.js`, normalized `-0` to `0`, preserved/sanitized `turns` in `src/state.js`, and verified 10/10 unit tests pass. |
-| **`/swe`** | GPL-3.0 licence of `@mlightcad/libredwg-web` conflicts with Apache-2.0. | Owner decided to **relicense the repository to GPL-3.0** and vendor `vendor/libredwg/`. |
+| **`/pm` & `/uxr`** | Auto cross-pairing arms fabricated U-turns and invalid turns on multi-phase intersections, confusing traffic engineers. | Switched to direct **Movement = Stop → Exit** modeling: each row defines one real movement with its own stop and exit line. |
+| **`/uxd`** | Rigid 3-pane grid and 8 flat header buttons felt crowded and distracted from the drawing. | Redesigned into a **full-bleed canvas** with floating translucent chrome, 3 header controls (**File ▾**, **Import CAD**, **Export ▾**), bottom-center tool/snap dock, and numbered `1 → 2 → 3` inspector. |
+| **`/sci`** | Original VBA `CalIG` divides speed `S` (in m/s) by `80` inside `a = 1.5 - 1.5*(S/80)`. | Kept verbatim in v1 for parity with legacy spreadsheets, documented transparently in `src/intergreen.js` and [DESIGN.md](DESIGN.md). |
+| **`/tl` & `/sre`** | Vendored LibreDWG WASM is ~8 MB; loading eagerly would hurt first paint. | Dynamic `import('./cad.js')` on **Import CAD** only; sample loads via 21-line `dxf-lite.js` (zero WASM on initial visit). |
+| **`/sec`** | Untrusted CAD/JSON uploads, CSP requirements for Emscripten WASM, and spreadsheet formula injection. | Hardened `state.validate()` (bounds, prototype keys, size caps), DOM-only text rendering (no `innerHTML`), formula-injection escaping in CSV/XLS, HTML escaping in PDF, zero external requests. |
+| **`/qa`** | Invalid params could flow into exports; deleted movements left stale `adjust` offsets; sample had duplicate exit line. | Guarded `solve()` and all exports with `validateParams()`, pruned `adjust`/`off` on delete, cleaned Gefen sample, and added CI (`11/11` tests passing). |
+| **`/swe`** | GPL-3.0 licence of `@mlightcad/libredwg-web` conflicted with Apache-2.0. | Relicensed repository to official **GPL-3.0** with OSS governance (`CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, CI, issue templates). |
 
-## 2. Single-DRI P0 action table
-| Action | Owner | Status |
+## 2. Launch gate checklist
+| Gate | Owner | Status |
 |---|---|---|
-| Unit test suite passing (`10/10`) | `/qa` | Done |
-| CSP + JSON validation (`turns` preserved) + no `innerHTML` | `/sec` | Done |
-| Lazy WASM loading + gefen default sample | `/sre` | Done |
-| GPL-3.0 relicensing & README notice | `/tl` | Done |
-| Verify visual layout in browser & against a real AutoCAD case | Owner | Post-deploy |
+| Automated unit tests & CI green (`11/11`) | `/qa` | Ready |
+| Client-side security, CSP, and export escaping | `/sec` | Ready |
+| Lazy WASM loading & zero third-party network calls | `/sre` | Ready |
+| Realistic sample & manager-ready deliverables (`.csv`, `.xls`, `.png`, `.pdf`) | `/pm` | Ready |
+| GPL-3.0 licensing & complete engineering docs | `/tl` | Ready |
+| Final visual spot-check on GitHub Pages against a desktop CAD reference | Owner | Post-deploy |

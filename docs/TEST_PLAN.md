@@ -1,27 +1,29 @@
-# Test plan — Intergreen (web)
+# Test Plan — Intergreen (web)
 
 | | |
 |---|---|
 | **Status** | Passing (v1) |
-| **Test runner** | Node.js built-in test runner (`node --test tests/model.test.mjs`) |
-| **Last run** | 2027-01-01 (`10 pass, 0 fail`) |
+| **Test runner** | Node.js built-in test runner (`node --test tests/*.test.mjs`) |
+| **CI** | `.github/workflows/test.yml` (runs on every push & PR to `main`) |
+| **Last run** | 2027-01-01 (`11 pass, 0 fail`) |
 
 ## 1. Automated unit tests (`tests/model.test.mjs`)
-- **Formula parity**: checks `intergreen(L2, L3, DEFAULTS)` against the AutoIG `CalIG` VBA reference across a 6×5 grid of `(L2, L3)` values (tolerance < 0.006 s).
-- **Floor & monotonicity**: verifies the `-2 s` lower bound and that clearing time grows with `L2`.
-- **Parameter validation**: accepts defaults and rejects invalid speeds (e.g. `ve = 0`).
-- **Polyline crossings**: verifies exact intersection coordinates and arc-length distances `(L2, L3)` along both polylines.
-- **Line orientation**: verifies `orient()` returns the inward unit normal and sorts endpoints into left/right of travel (including avoiding `-0`).
-- **4-arm symmetric junction**: verifies 12 movements, rotational symmetry of matrix values, no same-approach conflicts, and merge conflicts at shared exits.
-- **Movement toggling & CSV export**: verifies removing a movement drops its row and column, CSV dimensions match, and `show()` rounds up to whole seconds cleanly.
-- **Bundled sample**: verifies `samples/sample.project.json` validates, parses `TR-IGMatrix-D4-gefen-YS-v02.dxf` (> 300 polylines), produces 4 movements (unique exit lines, no U-turns, no `S` right turn), and every cell has `L2 > 0.5 m`, `L3 > 0.5 m`, and a finite `t`.
-- **Untrusted JSON validation**: rejects missing `arms`, malformed lines, duplicate IDs, sanitizes `turns`, and truncates long/HTML labels.
-- **Independent stops/exits**: verifies two stop lines on the same arm generate separate movements.
+1. **Formula parity:** verifies `intergreen(L2, L3, DEFAULTS)` against AutoIG `CalIG` across a `6 × 5` grid of `(L2, L3)` values (tolerance `< 0.006 s`).
+2. **Floor & monotonicity:** verifies the `-2 s` lower bound and that clearance time grows with `L2`.
+3. **Parameter validation:** accepts valid defaults and rejects zero/invalid speeds.
+4. **Polyline crossings:** verifies intersection coordinates and arc-length distances `(L2, L3)`.
+5. **Line orientation:** verifies `orient()` returns the inward unit normal (without `-0`) and sorts left/right endpoints.
+6. **4-arm symmetric junction:** verifies 4 direct through movements, rotational symmetry, perpendicular conflicts, and zero opposing conflicts.
+7. **Movement removal & CSV shape:** verifies removing a movement drops its row/column and `show()` ceiling rounding.
+8. **Bundled sample (`TR-IGMatrix-D4-gefen-YS-v02.dxf`):** validates `samples/sample.project.json`, parses `> 300` DXF polylines, produces 4 movements (`E1`, `S`, `W`, `E2`), confirms no `E1↔W` conflict, and checks every cell has `L2 > 0.5 m`, `L3 > 0.5 m`, and finite `t`.
+9. **Untrusted JSON validation:** rejects malformed objects, incomplete lines, duplicate IDs, sanitizes `turns`, clamps invalid params/view, and truncates long labels.
+10. **Independent stops/exits schema:** verifies two stop lines on the same arm produce separate movements.
+11. **Workbook XML & formula escaping:** verifies `toWorkbookXml()` outputs `Matrix`, `Pairs`, and `Parameters` sheets, escapes leading `=` formula triggers, and applies `minIg` floor consistently.
 
-## 2. Manual QA checklist (pre-release)
-- [ ] Load `https://safadiyazan.github.io/intergreen/` — sample 4-arm `E1 / S / W / E2` junction renders immediately without loading the 8 MB WebAssembly.
-- [ ] Click a cell in the matrix — clearing path (red), entering path (blue), critical conflict point, and drag handles highlight.
-- [ ] Drag a handle — curve and intergreen time update live; **Reset paths** restores the default curve.
-- [ ] Upload a local `.dwg` and `.dxf` via **Import CAD** — WebAssembly loads lazily, drawing renders greyed out, no network upload occurs.
-- [ ] Draw Stop and Exit lines with endpoint / midpoint / centre / intersection snapping; hold `Alt` to temporarily disable snapping; `Esc` cancels and returns to **Select / Pan**.
-- [ ] Export CSV and Workbook (`.xls`) and open in spreadsheet software (UTF-8 BOM included for CSV).
+## 2. Manual QA checklist
+- [ ] Initial load renders the 4-arm Gefen sample immediately without fetching the 8 MB WebAssembly binary.
+- [ ] Clicking a matrix cell highlights clearing (red) and entering (blue) paths, critical point, and color-coded handles.
+- [ ] Dragging a handle updates curves and intergreen time live; **Reset paths** enables only when adjusted.
+- [ ] **Import CAD** loads a local `.dwg` and `.dxf` with lazy WASM loading and zero network upload.
+- [ ] Drawing a Stop line advances to Exit when missing, then returns to Select / Pan; `Esc` cancels draft before clearing inspected cell.
+- [ ] All 4 **Export ▾** deliverables (`.csv`, `.xls`, `.png`, `.pdf`) produce accurate, clean output.

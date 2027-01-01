@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { intergreen, clearanceTime, validateParams, DEFAULTS } from '../src/intergreen.js';
-import { solve, toCsv, orient, show } from '../src/model.js';
+import { solve, toCsv, toWorkbookXml, orient, show } from '../src/model.js';
 import { crossings } from '../src/geometry.js';
 import { validate } from '../src/state.js';
 import { parseDxfLite } from '../src/dxf-lite.js';
@@ -103,4 +103,15 @@ test('independent stops/exits: two stop lines on same arm generate separate move
   const s = solve(p);
   assert.equal(s.mvs.length, 2);
   assert.deepEqual(s.mvs.map(m => m.label), ['W-L→N', 'W-T→E']);
+});
+test('workbook XML includes 3 sheets and escapes formula injection', () => {
+  const p = { ...cross, name: '=SUM(A1:A2)', params: { ...DEFAULTS, minIg: 5 } };
+  const s = solve(p);
+  const xml = toWorkbookXml(s, p);
+  assert.ok(xml.includes('ss:Name="Matrix"'));
+  assert.ok(xml.includes('ss:Name="Pairs"'));
+  assert.ok(xml.includes('ss:Name="Parameters"'));
+  assert.ok(xml.includes("'=SUM(A1:A2)"));
+  assert.equal(show(2.1, 5), 5);
+  assert.ok(toCsv(s, 5).includes(',5'));
 });

@@ -1,7 +1,7 @@
 // App wiring: files, tools, pointer input and rendering.
 import { state, emit, onChange, restore, validate, blank } from './state.js';
-import { solve, toCsv, toWorkbookXml, handles } from './model.js';
-import { validateParams } from './intergreen.js';
+import { solve, show, toCsv, toWorkbookXml, handles } from './model.js';
+import { validateParams, DEFAULTS } from './intergreen.js';
 import { parseDxfLite } from './dxf-lite.js';
 import { buildIndex, snap } from './snap.js';
 import { View } from './view.js';
@@ -15,7 +15,8 @@ const SAMPLE = 'samples/sample.project.json';
 
 // ---------- render loop ----------
 onChange(() => {
-  sol = solve(state.project); view.sol = sol;
+  sol = validateParams(state.project.params) ? { centre: [0, 0], mvs: [], cells: {} } : solve(state.project);
+  view.sol = sol;
   $('#title').textContent = state.project.name;
   renderArms($('#arms')); renderOutput($('#output'), sol); view.draw();
   document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === state.ui.tool));
@@ -48,7 +49,7 @@ async function openCad(file) {
     if (!cad.items.length) throw new Error('No lines, polylines or arcs found in model space.');
     state.project = blank(file.name.replace(/\.(dwg|dxf)$/i, '')); state.ui.cell = null; state.ui.active = null;
     setCad(cad); renderParams($('#params')); addArm(); setTool('stop');
-    toast('Drawing loaded locally. Draw the stop line of the first approach.');
+    toast('Drawing loaded locally. Draw the stop line of the first movement.');
   } catch (e) { toast(e.message || 'Could not read the file.', true); } finally { busy(false); }
 }
 
@@ -158,9 +159,11 @@ $('#blank').addEventListener('click', () => { state.project = blank('Blank junct
 $('#fileCad').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openCad(f); });
 $('#fileProj').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openProject(f); });
 $('#save').addEventListener('click', () => {
-  const minIg = state.project.params.minIg ?? -2;
-  const results = sol ? { csv: toCsv(sol, minIg), movements: sol.mvs.map(m => m.label), minIg } : null;
-  download(`${safe(state.project.name)}.intergreen.json`, JSON.stringify({ ...state.project, view: { cx: view.v.cx, cy: view.v.cy, span: 0.9 * Math.min(cv.clientWidth, cv.clientHeight) / view.v.s }, results }, null, 2), 'application/json');
+  const minIg = state.project.params.minIg ?? DEFAULTS.minIg;
+  const results = sol && !validateParams(state.project.params) ? { csv: toCsv(sol, minIg), movements: sol.mvs.map(m => m.label), minIg } : null;
+  const span = 0.9 * Math.min(cv.clientWidth, cv.clientHeight) / view.v.s;
+  const viewBox = Number.isFinite(span) && span > 0 ? { cx: view.v.cx, cy: view.v.cy, span } : undefined;
+  download(`${safe(state.project.name)}.intergreen.json`, JSON.stringify({ ...state.project, ...(viewBox ? { view: viewBox } : {}), results }, null, 2), 'application/json');
   toast('Project & matrix saved.');
 });
 $('#png').addEventListener('click', () => {
@@ -179,7 +182,7 @@ $('#xls').addEventListener('click', () => {
 $('#pdf').addEventListener('click', () => {
   const err = validateParams(state.project.params); if (err) return toast(err, true);
   if (!sol?.mvs.length) return toast('Nothing to export yet.', true);
-  const p = state.project, minIg = p.params.minIg ?? -2;
+  const p = state.project, minIg = p.params.minIg ?? DEFAULTS.minIg;
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const img = cv.toDataURL('image/png');
   const pairRows = [];
@@ -187,14 +190,14 @@ $('#pdf').addEventListener('click', () => {
   for (const a of sol.mvs) for (const b of sol.mvs) {
     const c = sol.cells[`${a.id}|${b.id}`];
     if (!c) continue;
-    const shown = Math.max(minIg, Math.ceil(c.t - 1e-9));
+    const shown = show(c.t, minIg);
     if (shown > maxIg) maxIg = shown;
     pairRows.push(`<tr><td>${esc(a.label)}</td><td>${esc(b.label)}</td><td>${c.crit.L2.toFixed(2)}</td><td>${c.crit.L3.toFixed(2)}</td><td>${esc(c.crit.ea)} × ${esc(c.crit.eb)}</td><td>${c.pts.length}</td><td>${c.t.toFixed(2)}</td><td><b>${shown}</b></td></tr>`);
   }
   const matHead = '<tr><th>C \\ E</th>' + sol.mvs.map(m => `<th>${esc(m.label)}</th>`).join('') + '</tr>';
   const matBody = sol.mvs.map(a => `<tr><th>${esc(a.label)}</th>` + sol.mvs.map(b => {
     const c = sol.cells[`${a.id}|${b.id}`];
-    return c ? `<td>${Math.max(minIg, Math.ceil(c.t - 1e-9))}</td>` : '<td class="empty"></td>';
+    return c ? `<td>${show(c.t, minIg)}</td>` : '<td class="empty"></td>';
   }).join('') + '</tr>').join('');
   const win = window.open('', '_blank');
   if (!win) return toast('Pop-up blocked. Allow pop-ups to open the PDF report.', true);
@@ -242,10 +245,13 @@ $('#pdf').addEventListener('click', () => {
 $('#csv').addEventListener('click', () => {
   const err = validateParams(state.project.params); if (err) return toast(err, true);
   if (!sol?.mvs.length) return toast('Nothing to export yet.', true);
-  download(`${safe(state.project.name)}_intergreen.csv`, '\ufeff' + toCsv(sol, state.project.params.minIg ?? -2), 'text/csv');
+  download(`${safe(state.project.name)}_intergreen.csv`, '\ufeff' + toCsv(sol, state.project.params.minIg ?? DEFAULTS.minIg), 'text/csv');
   toast('Matrix CSV downloaded.');
 });
-$('#collapse').addEventListener('click', () => { document.body.classList.toggle('panel-off'); });
+$('#collapse').addEventListener('click', () => {
+  const off = document.body.classList.toggle('panel-off');
+  $('#collapse').setAttribute('aria-expanded', String(!off));
+});
 addEventListener('keydown', e => {
   if (e.target.closest('input')) return;
   const k = e.key.toLowerCase();
