@@ -60,7 +60,7 @@ h2 small { text-transform: none; letter-spacing: 0; font-weight: 400; margin-lef
 .arm { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 6px; cursor: pointer; }
 .arm:hover { background: #f8f9fa; }
 .arm.active { background: var(--accent-bg); }
-.arm input { width: 52px; border: 1px solid transparent; background: none; border-radius: 4px; padding: 2px 4px; font-weight: 600; }
+.arm input { flex: 1; min-width: 52px; border: 1px solid transparent; background: none; border-radius: 4px; padding: 2px 4px; font-weight: 600; }
 .arm input:hover, .arm input:focus { border-color: var(--line); background: #fff; outline: none; }
 .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .chip { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: #f1f3f4; color: #9aa0a6; }

@@ -19,13 +19,20 @@ export function renderArms(root) {
       h('input', { value: a.label, 'aria-label': 'Movement label', maxlength: 8, onclick: e => e.stopPropagation(), onchange: e => { a.label = e.target.value.trim().slice(0, 8) || a.id; emit(); } }),
       h('button', { class: 'chip' + (a.stop ? ' ok' : ''), title: 'Click to draw stop line', onclick: e => { e.stopPropagation(); state.ui.active = a.id; state.ui.tool = 'stop'; emit(false); } }, 'Stop'),
       h('button', { class: 'chip' + (a.exit ? ' ok' : ''), title: 'Click to draw exit line', onclick: e => { e.stopPropagation(); state.ui.active = a.id; state.ui.tool = 'exit'; emit(false); } }, 'Exit'),
-      h('button', { class: 'icon', title: 'Delete movement', 'aria-label': `Delete movement ${a.label}`, onclick: e => { e.stopPropagation(); P.arms = P.arms.filter(x => x !== a); if (state.ui.active === a.id) state.ui.active = P.arms[0]?.id ?? null; state.ui.cell = null; emit(); } }, '×'))),
+      h('button', { class: 'icon', title: 'Delete movement', 'aria-label': `Delete movement ${a.label}`, onclick: e => {
+        e.stopPropagation();
+        P.arms = P.arms.filter(x => x !== a);
+        delete P.adjust[a.id];
+        P.off = P.off.filter(x => x !== a.id);
+        if (state.ui.active === a.id) state.ui.active = P.arms[0]?.id ?? null;
+        state.ui.cell = null; emit();
+      } }, '×'))),
     h('button', { class: 'ghost', onclick: () => addArm() }, '+ Add movement'));
 }
 
 export function addArm() {
   const P = state.project, used = new Set(P.arms.map(a => a.label));
-  const label = ['N', 'E', 'S', 'W', 'NE', 'SE', 'SW', 'NW'].find(l => !used.has(l)) || `A${P.arms.length + 1}`;
+  const label = ['N', 'E', 'S', 'W', 'NE', 'SE', 'SW', 'NW'].find(l => !used.has(l)) || `M${P.arms.length + 1}`;
   const a = { id: nextArmId(), label, stop: null, exit: null };
   P.arms.push(a); state.ui.active = a.id; emit();
   return a;
@@ -41,7 +48,7 @@ export function renderParams(root) {
 export function renderOutput(root, sol) {
   const P = state.project, err = validateParams(P.params), minIg = P.params.minIg ?? -2;
   if (err) return root.replaceChildren(h('p', { class: 'warn' }, err));
-  if (!sol.mvs.length) return root.replaceChildren(h('p', { class: 'empty' }, 'Draw a stop line and an exit line on at least two approaches to see the matrix.'));
+  if (!sol.mvs.length) return root.replaceChildren(h('p', { class: 'empty' }, 'Draw a stop line and an exit line on at least one movement to see the matrix.'));
   const ids = sol.mvs.map(m => m.id);
   const table = h('table', { class: 'matrix' },
     h('thead', {}, h('tr', {}, h('th', { class: 'corner', title: 'Rows clear, columns enter' }, 'C \\ E'), ...sol.mvs.map(m => h('th', { scope: 'col' }, m.label)))),
@@ -61,7 +68,7 @@ export function renderOutput(root, sol) {
       h('div', { class: 'big' }, `${c.t.toFixed(2)} s`, h('span', {}, ` → ${show(c.t, minIg)} s`)),
       h('div', { class: 'pair' }, h('b', { class: 'clr' }, ca.label), ' clears · ', h('b', { class: 'ent' }, eb.label), ' enters'),
       h('dl', {}, h('dt', {}, 'L2 clearing'), h('dd', {}, `${c.crit.L2.toFixed(2)} m`), h('dt', {}, 'L3 entering'), h('dd', {}, `${c.crit.L3.toFixed(2)} m`),
-        h('dt', {}, 'Conflict points'), h('dd', {}, String(c.pts.length)), h('dt', {}, 'Edges'), h('dd', {}, `${c.crit.ea} × ${c.crit.eb}`)),
+        h('dt', {}, 'Conflict points'), h('dd', {}, String(c.pts.length)), h('dt', {}, 'Edges'), h('dd', {}, h('span', { class: 'clr' }, c.crit.ea), ' × ', h('span', { class: 'ent' }, c.crit.eb))),
       h('p', { class: 'hint' }, 'Drag the square handles on the canvas to adjust either path.'),
       h('div', { class: 'row' },
         h('button', { class: 'ghost', disabled: !hasAdj, onclick: () => { delete P.adjust[ca.id]; delete P.adjust[eb.id]; emit(); } }, 'Reset paths'))));

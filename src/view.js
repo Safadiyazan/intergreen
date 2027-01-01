@@ -50,16 +50,17 @@ export class View {
       const focus = m.id === ci ? '#ea4335' : m.id === ei ? '#1a73e8' : null;
       if (cell && !focus) continue;
       const arm = state.project.arms.find(a => a.id === m.from);
-      for (const e of m.edges) this.poly(e.pts, focus || colorOf(arm) + '66', focus ? 2.5 : 1.25);
+      const isAct = !cell && m.id === state.ui.active;
+      for (const e of m.edges) this.poly(e.pts, focus || (isAct ? colorOf(arm) : colorOf(arm) + '66'), focus ? 2.5 : isAct ? 2.25 : 1.25);
     }
     if (cell) {
       for (const q of cell.pts) this.dot(q.p, q === cell.crit ? 7 : 3.5, q === cell.crit ? '#202124' : '#5f6368', q === cell.crit);
-      for (const id of [ci, ei]) { const m = sol.mvs.find(x => x.id === id); if (m) handles(m).forEach(p => this.handle(p)); }
+      for (const [id, col] of [[ci, '#ea4335'], [ei, '#1a73e8']]) { const m = sol.mvs.find(x => x.id === id); if (m) handles(m).forEach(p => this.handle(p, col)); }
     } else if (sol) { ctx.globalAlpha = 0.5; for (const c of Object.values(sol.cells)) for (const q of c.pts) this.dot(q.p, 1.8, '#5f6368'); ctx.globalAlpha = 1; }
     for (const a of state.project.arms) {
       const col = colorOf(a), act = a.id === state.ui.active;
       if (a.stop) this.seg(a.stop, col, act ? 5 : 4, a.label);
-      if (a.exit) this.seg(a.exit, col, act ? 3 : 2, null, [6, 4]);
+      if (a.exit) this.seg(a.exit, col, act ? 3 : 2, `${a.label}′`, [6, 4]);
     }
     if (this.draft) this.seg(this.draft, '#202124', 2, null, [4, 4]);
     if (this.hover) this.snapMark(this.hover);
@@ -77,12 +78,13 @@ export class View {
     const c = this.ctx; c.setLineDash(dash || []); c.lineCap = 'round'; this.poly(l, color, width); c.setLineDash([]);
     if (label) {
       const [x, y] = this.toScreen(mid(...l)); c.font = '600 11px system-ui, -apple-system, Roboto, sans-serif';
-      const w = c.measureText(label).width + 10; c.fillStyle = color; c.beginPath(); c.roundRect(x - w / 2, y - 18 - 9, w, 18, 9); c.fill();
-      c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, x, y - 18);
+      const w = c.measureText(label).width + 10; c.fillStyle = dash ? '#ffffffeb' : color; c.beginPath(); c.roundRect(x - w / 2, y - 18 - 9, w, 18, 9); c.fill();
+      if (dash) { c.lineWidth = 1; c.strokeStyle = color; c.stroke(); }
+      c.fillStyle = dash ? color : '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, x, y - 18);
     }
   }
   dot(p, r, color, ring) { const c = this.ctx, [x, y] = this.toScreen(p); c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = color; c.fill(); if (ring) { c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke(); } }
-  handle(p) { const c = this.ctx, [x, y] = this.toScreen(p); c.fillStyle = '#fff'; c.strokeStyle = '#1a73e8'; c.lineWidth = 1.5; c.beginPath(); c.rect(x - 4.5, y - 4.5, 9, 9); c.fill(); c.stroke(); }
+  handle(p, color = '#1a73e8') { const c = this.ctx, [x, y] = this.toScreen(p); c.fillStyle = '#fff'; c.strokeStyle = color; c.lineWidth = 2; c.beginPath(); c.rect(x - 4.5, y - 4.5, 9, 9); c.fill(); c.stroke(); }
   snapMark({ p, kind }) {
     const c = this.ctx, [x, y] = this.toScreen(p), r = 6; c.strokeStyle = '#e8710a'; c.lineWidth = 1.5; c.beginPath();
     if (kind === 'end') c.rect(x - r, y - r, 2 * r, 2 * r);

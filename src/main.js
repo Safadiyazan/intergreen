@@ -1,6 +1,7 @@
 // App wiring: files, tools, pointer input and rendering.
 import { state, emit, onChange, restore, validate, blank } from './state.js';
 import { solve, toCsv, toWorkbookXml, handles } from './model.js';
+import { validateParams } from './intergreen.js';
 import { parseDxfLite } from './dxf-lite.js';
 import { buildIndex, snap } from './snap.js';
 import { View } from './view.js';
@@ -71,7 +72,7 @@ function activeArm() { return state.project.arms.find(a => a.id === state.ui.act
 function commitLine(p, q) {
   const arm = activeArm(), kind = state.ui.tool;
   arm[kind] = [p, q];
-  state.ui.tool = 'select'; // return to pan/select after drawing so the user never creates unintended lines
+  state.ui.tool = (kind === 'stop' && !arm.exit) ? 'exit' : 'select';
   emit();
 }
 
@@ -118,6 +119,7 @@ cv.addEventListener('pointermove', e => {
   }
   const s = state.ui.tool === 'select' ? null : pick(e);
   view.hover = s?.kind ? s : null;
+  cv.style.cursor = hitHandle(e) ? 'move' : state.ui.tool === 'select' ? 'grab' : 'crosshair';
   if (pending && s) view.draft = [pending, s.p];
   cur = view.toWorld(sx, sy); status(s?.kind); view.draw();
 });
@@ -169,11 +171,13 @@ $('#png').addEventListener('click', () => {
   toast('Diagram PNG downloaded.');
 });
 $('#xls').addEventListener('click', () => {
+  const err = validateParams(state.project.params); if (err) return toast(err, true);
   if (!sol?.mvs.length) return toast('Nothing to export yet.', true);
   download(`${safe(state.project.name)}_intergreen.xls`, toWorkbookXml(sol, state.project), 'application/vnd.ms-excel');
   toast('Workbook downloaded (open in any spreadsheet application).');
 });
 $('#csv').addEventListener('click', () => {
+  const err = validateParams(state.project.params); if (err) return toast(err, true);
   if (!sol?.mvs.length) return toast('Nothing to export yet.', true);
   download(`${safe(state.project.name)}_intergreen.csv`, '\ufeff' + toCsv(sol, state.project.params.minIg ?? -2), 'text/csv');
   toast('Matrix CSV downloaded.');
@@ -183,7 +187,10 @@ addEventListener('keydown', e => {
   if (e.target.closest('input')) return;
   const k = e.key.toLowerCase();
   if (k === 'v') setTool('select'); else if (k === 's') setTool('stop'); else if (k === 'e') setTool('exit'); else if (k === 'f') view.fit();
-  else if (k === 'escape') { pending = null; view.draft = null; state.ui.cell = null; state.ui.tool = 'select'; emit(false); }
+  else if (k === 'escape') {
+    if (pending || state.ui.tool !== 'select') { pending = null; view.draft = null; state.ui.tool = 'select'; emit(false); }
+    else if (state.ui.cell) { state.ui.cell = null; emit(false); }
+  }
 });
 
 // ---------- start: last session if it was the user's own work, else the sample ----------
